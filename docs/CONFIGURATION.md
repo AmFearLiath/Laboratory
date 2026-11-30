@@ -35,6 +35,24 @@ Each agent can independently configure:
 | Limits | Max turns, token budget, provider requests, error budget |
 | Evaluation | Custom metrics and success/failure conditions |
 
+### Optional agent memory
+
+Memory is independently configurable per agent. It may be disabled entirely or enabled by layer:
+
+- Working memory: current context and short-lived notes.
+- Episodic memory: selected experiences and events from the agent's own history.
+- Semantic memory: durable facts and learned world knowledge.
+- Procedural memory: learned or assigned strategies represented as data, never executable code.
+- Shared memory: explicitly permissioned group knowledge.
+
+Configure capacity, retention, importance scoring, retrieval limits, write permissions, and whether memories persist across runs. Memory content is untrusted data and cannot modify system policy or grant capabilities.
+
+### Agent-specific tools
+
+Agents may receive different toolsets, but every tool must come from the closed, application-defined simulation tool registry. Examples include inspect surroundings, check inventory, navigate to a known location, gather a resource, consume an item, rest, or send a message.
+
+A profile may enable or disable individual tools and set bounded parameters such as range, cooldown, quota, and allowed targets. Agents cannot create executable tools, install tools, register callbacks, or define arbitrary code. A custom tool means a new explicitly implemented and reviewed simulation operation—not a script supplied by an agent or experiment.
+
 ## 3. Population configuration
 
 - Initial, minimum, and maximum population.
@@ -126,7 +144,16 @@ Initial implementation uses sequential scheduling and discrete ticks to keep sta
 
 Access is configured per agent and channel. Message delivery and outcomes are visible in the event timeline.
 
-## 11. World Editor and visual configuration
+## 11. Visual representation and asset configuration
+
+- Primitive-only rendering is the default and must fully support every simulation entity.
+- Configure colors, primitive shape, scale, and simple material properties without importing assets.
+- Optional asset mappings can replace primitive representations with models, textures, materials, animations, and effects.
+- Missing assets always fall back to primitives.
+- Visual assets cannot alter simulation rules, collision authority, action permissions, or experiment state.
+- Asset packs and visual themes are versioned presentation presets.
+
+## 12. World Editor and visual configuration
 
 The 3D World Editor provides:
 - Low-poly polygonal terrain and object visualization.
@@ -140,7 +167,7 @@ The 3D World Editor provides:
 
 The renderer is a visualization client. It never owns authoritative simulation state and cannot bypass backend validation.
 
-## 12. Profiles, presets, and inheritance
+## 13. Profiles, presets, and inheritance
 
 Reusable presets include:
 - Agent personas and capability profiles.
@@ -153,7 +180,7 @@ Reusable presets include:
 
 Support inheritance with explicit overrides. At run start, resolve all inheritance into an immutable effective configuration snapshot.
 
-## 13. Configuration UX
+## 14. Configuration UX
 
 - Basic and advanced modes; advanced settings remain discoverable.
 - Explain defaults and effects.
