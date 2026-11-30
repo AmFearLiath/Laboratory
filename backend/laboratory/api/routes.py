@@ -14,14 +14,21 @@ from laboratory.api.schemas import (
     ProviderStatusResponse,
 )
 from laboratory.providers.ollama import OllamaProvider, OllamaProviderError
+from laboratory.providers.registry import ProviderRegistry
 
 router = APIRouter(prefix="/api")
 
 
-def get_provider(request: Request) -> OllamaProvider:
-    """Retrieve the process-scoped Ollama adapter from application state."""
+def get_provider_registry(request: Request) -> ProviderRegistry:
+    """Retrieve the application-scoped provider registry."""
 
-    return request.app.state.ollama_provider
+    return request.app.state.provider_registry
+
+
+def get_provider(request: Request) -> OllamaProvider:
+    """Retrieve the Ollama adapter through the provider registry."""
+
+    return get_provider_registry(request).get("ollama")
 
 
 @router.get("/health", response_model=HealthResponse, tags=["system"])
@@ -29,6 +36,15 @@ async def health() -> HealthResponse:
     """Basic process health check; does not require Ollama to be running."""
 
     return HealthResponse(status="ok", service="laboratory", version=__version__)
+
+
+@router.get("/providers", tags=["providers"])
+async def providers(
+    registry: Annotated[ProviderRegistry, Depends(get_provider_registry)],
+) -> list[dict[str, Any]]:
+    """List the trusted provider adapters registered by the application."""
+
+    return registry.list_providers()
 
 
 @router.get(
