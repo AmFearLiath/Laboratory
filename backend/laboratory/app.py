@@ -10,6 +10,7 @@ from laboratory import __version__
 from laboratory.api.lab_routes import router as laboratory_router
 from laboratory.api.routes import router
 from laboratory.providers.ollama import OllamaProvider
+from laboratory.providers.registry import ProviderRegistry
 from laboratory.settings import get_settings
 from laboratory.storage import initialize_database
 
@@ -21,15 +22,24 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         initialize_database()
-        provider = OllamaProvider(
+
+        # Only trusted adapters are registered here. Agents never receive
+        # this registry and cannot register or execute arbitrary providers.
+        registry = ProviderRegistry()
+        ollama = OllamaProvider(
             base_url=settings.ollama_base_url,
             timeout_seconds=settings.ollama_timeout_seconds,
         )
-        app.state.ollama_provider = provider
+        registry.register(ollama)
+        app.state.provider_registry = registry
+
+        # Temporary compatibility alias for code not yet migrated to the
+        # provider-neutral registry.
+        app.state.ollama_provider = ollama
         try:
             yield
         finally:
-            await provider.close()
+            await registry.close()
 
     application = FastAPI(
         title=settings.app_name,
