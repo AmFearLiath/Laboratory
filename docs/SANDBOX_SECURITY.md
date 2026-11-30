@@ -81,7 +81,7 @@ Tests must prove that:
 - Extra/unrecognized action fields are rejected.
 - Invalid coordinates and out-of-range interactions are rejected.
 - Disabled actions cannot be invoked by prompt injection.
-- Agent output cannot invoke host APIs.
+- Agent output cannot invoke host APIs.\n- Agent profiles cannot register new executable tools or extend the tool registry.\n- Per-agent tool assignments cannot exceed the global simulation action catalog.
 - No agent runtime object exposes filesystem, process, network, or arbitrary-code interfaces.
 - Rejected actions do not mutate world state.
 
