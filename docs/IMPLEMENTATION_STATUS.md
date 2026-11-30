@@ -5,6 +5,8 @@ This page distinguishes working code from product direction.
 ## Implemented
 
 - FastAPI application and Ollama HTTP adapter.
+- Provider-neutral asynchronous model-provider contract and explicit trusted provider registry.
+- Provider discovery endpoint (`GET /api/providers`); Ollama is currently the only registered adapter.
 - Ollama status, model discovery, and non-streaming playground chat.
 - Dark browser dashboard served locally by FastAPI, with grouped navigation and beginner-oriented workflows.\n- Dedicated multi-turn Playground with model selection and chat history for the current page session.\n- Guided project and experiment creation, optional collapsed world settings, and a guided simulation-run form.\n- Run result view with world snapshot and recorded event timeline.
 - SQLAlchemy persistence with MySQL/PyMySQL as the default backend.
