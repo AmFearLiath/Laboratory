@@ -1,56 +1,87 @@
 # Laboratory
 
-**A configurable local AI agent laboratory with a closed simulation sandbox and an editable low-poly 3D world.**
+**A local-first, modular AI-agent research platform powered by Ollama.**
 
-Laboratory is designed to let users connect local LLMs through Ollama, configure agent populations, build simulated worlds, define environmental conditions and rules, and observe autonomous agent behavior.
+Laboratory lets you configure local models, create reproducible experiments, run simulated agents in a closed environment, and inspect their actions and outcomes. The runnable first release includes an API, a dark web dashboard, Ollama model discovery/playground, SQLite persistence, experiment management, and a bounded grid-world simulation.
 
-> Agents live inside the simulation. They never receive host-system access or arbitrary system-action capabilities.
+## Security is a product boundary
 
-## Product direction
+Agents can only propose actions from a finite simulation catalog: `move`, `gather`, `rest`, `say`, and `wait`. Model output is parsed as strict JSON, validated, and applied by the simulation engine. No agent-facing shell, subprocess, filesystem, browser, database, arbitrary network, or code execution exists. This cannot be enabled in settings.
 
-- A graphical polygonal 3D world that users can build and configure.
-- Adjustable terrain, dimensions, biomes, water, objects, zones, resources, weather, time, and environmental conditions.
-- Configurable population: agent count, spawn locations, initial state, and optional population dynamics.
-- Configurable simulation rules: movement, perception, needs, resource use, communication, social behavior, and more.
-- Agents with independent models, roles, duties, tasks, goals, autonomy, senses, optional needs, configurable memory, and individually assigned safe simulation tools.\n- Primitive-first 3D rendering with optional asset-enhanced presentation; external assets are never required.
-- Live observation, event history, replay, and experiment comparison.
-- Reproducible experiments with versioned configurations and random seeds.
+## Quick start
 
-## Non-negotiable sandbox boundary
+Requirements: Python 3.11+, Ollama installed and running, and at least one model pulled.
 
-Agents can only propose actions from a finite, explicitly defined simulation action catalog. Every action is schema-validated and checked by the simulation engine before it can change world state.
+```bash
+ollama pull qwen2.5:3b
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+cp .env.example .env
+uvicorn laboratory.app:app --app-dir backend --reload --host 127.0.0.1 --port 8000
+```
 
-No agent-facing shell, subprocess, filesystem, arbitrary code, browser, database, or arbitrary network interface exists. The 3D frontend visualizes authoritative backend state; it does not execute agent actions or own simulation rules.
+Windows PowerShell:
 
-See [docs/SANDBOX_SECURITY.md](docs/SANDBOX_SECURITY.md).
+```powershell
+ollama pull qwen2.5:3b
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+Copy-Item .env.example .env
+uvicorn laboratory.app:app --app-dir backend --reload --host 127.0.0.1 --port 8000
+```
 
-## Current implementation
+Open **http://127.0.0.1:8000**. API documentation: **http://127.0.0.1:8000/docs**.
 
-The initial backend foundation is in place:
+If Ollama uses another local address, set `LAB_OLLAMA_BASE_URL` in `.env`. Laboratory binds to localhost by default.
 
-- FastAPI application with configurable local settings.
-- Ollama connectivity and model discovery.
-- Non-streaming playground chat endpoint.
-- Provider adapter isolated from the rest of the application.
-- Seven mocked tests and GitHub Actions CI.
+## Included in this release
 
-The agent runtime, simulation engine, 3D world renderer/editor, and observation dashboard are planned, not yet implemented.
+- Dark dashboard with overview, model laboratory, experiments, agent action catalog, and run history.
+- Ollama status, installed model discovery, and a chat playground.
+- Local SQLite persistence for projects, experiments, and completed runs.
+- Experiment configuration with a grid world, resources, seed, and run limits.
+- Sequential multi-agent decision loop using Ollama.
+- Strict JSON action parsing and a finite, validated simulation action catalog.
+- World snapshots, append-only run events, and a simple grid visualization.
+- Tests and GitHub Actions CI.
 
-## Architecture and planning
+## API
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Configuration model](docs/CONFIGURATION.md)
-- [3D World and World Editor](docs/WORLD_EDITOR.md)
-- [Sandbox Security Contract](docs/SANDBOX_SECURITY.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Backend setup](backend/README.md)
+- `GET /api/health`
+- `GET /api/providers/ollama/status`
+- `GET /api/providers/ollama/models`
+- `POST /api/playground/chat`
+- `GET|POST /api/projects`
+- `GET|POST /api/experiments`
+- `GET /api/experiments/{id}`
+- `POST /api/experiments/{id}/runs`
+- `GET /api/runs`
+- `GET /api/runs/{id}`
 
-## Initial technology direction
+## Tests
 
-- Python and FastAPI for the local backend and simulation engine.
-- Ollama as the first local model provider.
-- Three.js as the initial direction for the browser-based 3D renderer/editor.
-- SQLite for local experiment and event persistence.
-- WebSockets for live simulation events and snapshots.
+```bash
+pytest
+ruff check backend
+```
 
-These are replaceable implementation choices, not restrictions on the product vision.
+## Project structure
+
+- `backend/laboratory/providers`: model-provider adapters.
+- `backend/laboratory/api`: HTTP API.
+- `backend/laboratory/simulation.py`: authoritative closed-world simulation.
+- `backend/laboratory/storage.py`: application-owned SQLite persistence.
+- `frontend`: dashboard assets served locally by FastAPI.
+- `docs`: architecture, security, configuration, world editor, and roadmap.
+
+## Current scope and next milestones
+
+This is a working first vertical slice, not yet the entire long-term vision. The current simulation is a 2D grid foundation, not the planned Three.js 3D world editor. Advanced memory backends, reusable agent profile editor, multiple provider adapters, experiment statistics, run replay controls, module management, and the Laboratory Assistant remain future milestones. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
