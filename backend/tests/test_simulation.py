@@ -57,3 +57,45 @@ def test_extra_action_arguments_are_rejected() -> None:
     result = world.apply("a1", ActionProposal(action="wait", arguments={"command": "whoami"}))
     assert result["accepted"] is False
     assert world.agents["a1"]["inventory"] == 0
+
+
+def test_agent_needs_decay_and_eating_reduces_hunger() -> None:
+    world = make_world()
+    world.apply("a1", ActionProposal(action="gather"))
+    world.advance()
+    assert world.agents["a1"]["hunger"] == 3
+    assert world.agents["a1"]["energy"] == 97
+    result = world.apply("a1", ActionProposal(action="eat"))
+    assert result["accepted"] is True
+    assert world.agents["a1"]["hunger"] == 0
+    assert world.agents["a1"]["inventory"] == 0
+
+
+def test_private_memory_is_not_exposed_to_other_agents() -> None:
+    world = make_world()
+    world.add_agent("a2", "Bryn", 2, 1)
+    world.apply("a1", ActionProposal(action="say", arguments={"message": "Hello, Bryn!"}))
+    observation_a1 = world.observe("a1")
+    observation_a2 = world.observe("a2")
+    assert any(item["kind"] == "conversation" for item in observation_a1["private_memories"])
+    assert any(item["kind"] == "conversation" for item in observation_a2["private_memories"])
+    assert "private_memories" not in observation_a1["nearby_agents"][0]
+    assert world.relationships["a1"]["a2"]["familiarity"] == 2
+    assert world.relationships["a2"]["a1"]["familiarity"] == 2
+
+
+def test_memory_is_bounded() -> None:
+    world = make_world()
+    for _ in range(60):
+        world.apply("a1", ActionProposal(action="wait"))
+    assert len(world.memories["a1"]) == 40
+    assert len(world.snapshot()["agent_memories"]["a1"]) == 40
+
+
+def test_say_requires_nearby_recipient_to_create_relationship() -> None:
+    world = make_world()
+    world.add_agent("a2", "Bryn", 3, 3)
+    result = world.apply("a1", ActionProposal(action="say", arguments={"message": "Anyone there?"}))
+    assert result["accepted"] is True
+    assert result["result"]["recipients"] == []
+    assert world.relationships["a1"] == {}
