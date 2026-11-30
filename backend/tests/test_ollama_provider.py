@@ -1,5 +1,7 @@
 """Unit tests for the Ollama provider adapter."""
 
+import json
+
 import httpx
 import pytest
 
@@ -32,7 +34,7 @@ async def test_list_models_normalizes_ollama_tags_endpoint() -> None:
 async def test_chat_sends_non_streaming_request_and_options() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.path == "/api/chat"
-        payload = __import__("json").loads(request.content)
+        payload = json.loads(request.content)
         assert payload["model"] == "example:latest"
         assert payload["stream"] is False
         assert payload["options"] == {"temperature": 0.2}
