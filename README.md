@@ -12,7 +12,7 @@ Laboratory is designed to let users connect local LLMs through Ollama, configure
 - Adjustable terrain, dimensions, biomes, water, objects, zones, resources, weather, time, and environmental conditions.
 - Configurable population: agent count, spawn locations, initial state, and optional population dynamics.
 - Configurable simulation rules: movement, perception, needs, resource use, communication, social behavior, and more.
-- Agents with independent models, roles, goals, autonomy, senses, memory, and capabilities.
+- Agents with independent models, roles, duties, tasks, goals, autonomy, senses, optional needs, configurable memory, and individually assigned safe simulation tools.\n- Primitive-first 3D rendering with optional asset-enhanced presentation; external assets are never required.
 - Live observation, event history, replay, and experiment comparison.
 - Reproducible experiments with versioned configurations and random seeds.
 
