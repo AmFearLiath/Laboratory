@@ -8,7 +8,7 @@ from functools import lru_cache
 from typing import Any
 
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import Engine, URL
+from sqlalchemy.engine import Engine, URL, make_url
 
 from laboratory.settings import get_settings
 
@@ -48,7 +48,12 @@ def get_engine() -> Engine:
             query={"charset": "utf8mb4"},
         )
 
-    connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
+    parsed_url = make_url(database_url) if isinstance(database_url, str) else database_url
+    connect_args = (
+        {"check_same_thread": False}
+        if parsed_url.get_backend_name() == "sqlite"
+        else {}
+    )
     return create_engine(
         database_url,
         pool_pre_ping=True,
