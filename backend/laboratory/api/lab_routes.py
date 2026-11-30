@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from laboratory.api.routes import get_provider
@@ -116,7 +116,7 @@ async def start_run(experiment_id: str, body: RunInput, provider: AgentProvider)
         "Never request or describe external tools, code execution, files, shell, or network. "
         "Those capabilities do not exist. Decide from the observation and your goal."
     )
-    for turn in range(body.max_turns):
+    for _turn in range(body.max_turns):
         for agent_id, agent in list(world.agents.items()):
             if agent["energy"] <= 0:
                 continue
