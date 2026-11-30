@@ -26,7 +26,10 @@ This is not intended to be a classical research/experiment management suite.
 - SQLAlchemy persistence with MySQL/PyMySQL as the default backend.
 - Configurable MySQL connection settings and SQLite support for isolated tests/development.
 - Sequential grid-world simulation with seeded initialization.
-- Agent spawn, local observation, energy, inventory, resource gathering, movement, rest, in-world messages and wait.
+- Agent needs: energy, hunger and social pressure change as simulation ticks advance; agents can rest and consume collected inventory to reduce hunger.
+- Individual bounded private memory namespaces: agents recall their own experiences and conversations, with a rolling limit of 40 entries per agent.
+- In-world communication reaches nearby agents, is recorded in each participant's own memory and creates familiarity relationship values.
+- Agent spawn, local observation, inventory, resource gathering, movement, rest, eating, communication and wait.
 - Closed action catalog, strict JSON parsing, schema validation, boundary checks and event records.
 - Run snapshots and event history.
 
@@ -34,8 +37,8 @@ This is not intended to be a classical research/experiment management suite.
 
 - OpenAI/ChatGPT, Google Gemini and Anthropic Claude adapters and secure credential settings. The UI lists these as planned providers; they are not selectable or usable yet.
 - Persistent reusable agent profile library (current profile/personality is supplied per agent for each run).
-- Persistent isolated agent memories and learning across turns/runs.
-- Rich life-simulation systems such as needs, schedules, jobs, construction, crafting, economy, social relationships and emergent long-term goals.
+- Persistent agent memory across separate runs (memory currently persists within one run and is included in its saved snapshot).
+- Rich life-simulation systems such as daily schedules, jobs, construction, crafting, economy, trust development and emergent long-term goals.
 - Background execution and persistent queued/running/paused/stopped lifecycle states.
 - Live observation stream, pause/resume/step/speed controls.
 - 3D world renderer/editor, terrain generation, biomes, weather, ecology and advanced physics.
@@ -47,6 +50,6 @@ This is not intended to be a classical research/experiment management suite.
 - Runs still execute synchronously in the request; the browser waits until the run finishes.
 - The API currently supports up to 20 agents per run and 100 turns per run.
 - Each agent can use a different installed Ollama model, but all agents currently use the Ollama provider.
-- Profile, task and context are included in each decision prompt, but are not yet persisted as reusable agent records or retained as long-term memory.
+- Profile, task and context are included in each decision prompt, but are not yet persisted as reusable agent records. Private memories are retained only for the duration and saved result of one run.
 - The simulation engine remains authoritative. Model output is untrusted and can only request predefined, validated simulation actions. Agents have no host filesystem, shell, subprocess, browser, arbitrary network, database or arbitrary code execution access.
 - When the configured MySQL account has CREATE DATABASE permission, Laboratory creates the configured database automatically if it does not exist; application tables are created automatically.
