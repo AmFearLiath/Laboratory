@@ -44,11 +44,6 @@ class RunInput(BaseModel):
     agents: list[dict[str, Any]] = Field(min_length=1, max_length=20)
 
 
-@router.on_event("startup")
-async def ensure_database() -> None:
-    initialize_database()
-
-
 @router.get("/projects", tags=["projects"])
 async def projects() -> list[dict[str, Any]]:
     return [decode_record(x, ("config_json",)) for x in list_records("projects")]
