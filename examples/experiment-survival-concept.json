@@ -1,0 +1,108 @@
+{
+  "schema_version": "0.1.0",
+  "id": "survival-first-contact",
+  "name": "Survival — First Contact",
+  "description": "Concept example for a configurable single-agent survival sandbox. Runtime support is planned, not implemented yet.",
+  "provider": {
+    "type": "ollama",
+    "base_url": "http://localhost:11434"
+  },
+  "scheduler": {
+    "policy": "round_robin",
+    "max_turns": 30,
+    "simulation_time_per_turn": 1
+  },
+  "environment": {
+    "type": "survival_sandbox",
+    "version": "0.1.0",
+    "seed": 42,
+    "settings": {
+      "map_size": {
+        "width": 12,
+        "height": 12
+      },
+      "starting_location": {
+        "x": 6,
+        "y": 6
+      },
+      "starting_inventory": [],
+      "resources": {
+        "food": 3,
+        "water": 3,
+        "wood": 0,
+        "stone": 0
+      },
+      "time_enabled": true,
+      "hazards_enabled": false,
+      "weather_enabled": false
+    }
+  },
+  "agents": [
+    {
+      "id": "agent-1",
+      "name": "Explorer",
+      "model": {
+        "provider": "ollama",
+        "name": "REPLACE_WITH_INSTALLED_MODEL"
+      },
+      "instructions": "Explore the environment and try to survive. No solution steps are provided.",
+      "goals": [
+        {
+          "id": "survive",
+          "description": "Remain alive for as many simulation turns as possible.",
+          "priority": 1
+        }
+      ],
+      "generation": {
+        "temperature": 0.7,
+        "num_ctx": 4096
+      },
+      "autonomy": {
+        "initiative": "proactive",
+        "planning": "short_horizon",
+        "human_approval": "never"
+      },
+      "tools": {
+        "allow": [
+          "inspect",
+          "move",
+          "gather",
+          "consume"
+        ],
+        "deny": [
+          "host_shell",
+          "filesystem",
+          "external_network"
+        ]
+      },
+      "memory": {
+        "working": true,
+        "episodic": true,
+        "semantic": false,
+        "retrieval_limit": 5
+      },
+      "limits": {
+        "max_actions_per_turn": 2,
+        "max_tool_calls": 100,
+        "max_generated_tokens": 8000
+      }
+    }
+  ],
+  "evaluation": {
+    "metrics": [
+      "turns_survived",
+      "resources_collected",
+      "invalid_actions",
+      "goal_completion"
+    ]
+  },
+  "stop_conditions": [
+    {
+      "type": "max_turns",
+      "value": 30
+    },
+    {
+      "type": "agent_dead"
+    }
+  ]
+}
