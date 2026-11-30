@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from laboratory.api.routes import get_provider
 from laboratory.providers.ollama import OllamaProvider, OllamaProviderError
 from laboratory.simulation import ActionProposal, WorldState, parse_proposal
-from laboratory.storage import decode_record, get_record, initialize_database, list_records, save_record
+from laboratory.storage import decode_record, get_record, list_records, save_record
 
 router = APIRouter(prefix="/api")
 AgentProvider = Annotated[OllamaProvider, Depends(get_provider)]
