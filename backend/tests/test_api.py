@@ -113,3 +113,48 @@ def test_provider_registry_endpoint() -> None:
     assert response.json() == [
         {"id": "ollama", "name": "Ollama", "available": True}
     ]
+
+
+
+def test_update_experiment_preserves_original_creation_time_and_updates_config() -> None:
+    with create_test_client() as client:
+        created = client.post(
+            "/api/experiments",
+            json={
+                "name": "Initial simulation",
+                "description": "First version",
+                "config": {"world": {"width": 8, "height": 8, "resources": []}},
+            },
+        )
+        assert created.status_code == 201
+        original = created.json()
+        updated = client.put(
+            f"/api/experiments/{original['id']}",
+            json={
+                "name": "Updated simulation",
+                "description": "Revised setup",
+                "config": {
+                    "world": {"width": 16, "height": 12, "resources": []},
+                    "simulation": {"max_turns": 25},
+                },
+            },
+        )
+
+    assert updated.status_code == 200
+    payload = updated.json()
+    assert payload["name"] == "Updated simulation"
+    assert payload["description"] == "Revised setup"
+    assert payload["created_at"] == original["created_at"]
+    assert payload["config"]["world"]["width"] == 16
+    assert payload["config"]["simulation"]["max_turns"] == 25
+    assert payload["updated_at"] >= original["updated_at"]
+
+
+def test_update_experiment_returns_404_for_unknown_id() -> None:
+    with create_test_client() as client:
+        response = client.put(
+            "/api/experiments/does-not-exist",
+            json={"name": "Missing", "description": "", "config": {}},
+        )
+
+    assert response.status_code == 404
