@@ -1,0 +1,76 @@
+"""API tests using a mocked provider adapter."""
+
+from fastapi.testclient import TestClient
+
+from laboratory.app import create_app
+from laboratory.api.routes import get_provider
+
+
+class FakeOllamaProvider:
+    base_url = "http://ollama.test"
+
+    async def version(self) -> dict[str, str]:
+        return {"version": "test-version"}
+
+    async def list_models(self) -> list[dict[str, object]]:
+        return [{"name": "example:latest", "size": 100}]
+
+    async def chat(
+        self,
+        model: str,
+        messages: list[dict[str, str]],
+        options: dict[str, object] | None = None,
+    ) -> dict[str, object]:
+        return {
+            "model": model,
+            "message": {"role": "assistant", "content": "Test reply"},
+            "done": True,
+            "eval_count": 12,
+        }
+
+
+def create_test_client() -> TestClient:
+    app = create_app()
+    app.dependency_overrides[get_provider] = lambda request: FakeOllamaProvider()
+    return TestClient(app)
+
+
+def test_health_endpoint() -> None:
+    with create_test_client() as client:
+        response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+def test_ollama_status_endpoint() -> None:
+    with create_test_client() as client:
+        response = client.get("/api/providers/ollama/status")
+
+    assert response.status_code == 200
+    assert response.json()["reachable"] is True
+    assert response.json()["version"] == "test-version"
+
+
+def test_models_endpoint() -> None:
+    with create_test_client() as client:
+        response = client.get("/api/providers/ollama/models")
+
+    assert response.status_code == 200
+    assert response.json()["models"][0]["name"] == "example:latest"
+
+
+def test_playground_chat_endpoint() -> None:
+    with create_test_client() as client:
+        response = client.post(
+            "/api/playground/chat",
+            json={
+                "model": "example:latest",
+                "messages": [{"role": "user", "content": "Hi"}],
+                "options": {"temperature": 0.5},
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json()["message"]["content"] == "Test reply"
+    assert response.json()["eval_count"] == 12
