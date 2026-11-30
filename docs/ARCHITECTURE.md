@@ -2,81 +2,82 @@
 
 ## 1. System overview
 
-Laboratory is a local-first application with five major layers:
+Laboratory is a local-first application with a strict separation between the visual world, authoritative simulation, agent runtime, and model providers.
 
 ```text
-Web UI
-  | HTTP / WebSocket
+Web UI / World Editor / 3D Renderer (Three.js)
+  | HTTP / WebSocket: editor commands, run controls, snapshots, events
 Application API (FastAPI)
   |
   +-- Project & Experiment service
-  +-- Agent registry and configuration
-  +-- Environment registry and configuration
+  +-- Agent and World configuration services
   +-- Experiment orchestrator / scheduler
   +-- Event and persistence services
   |
+Simulation Engine (authoritative world state)
+  +-- Terrain, objects, zones, resources
+  +-- Time, weather, environment systems
+  +-- Population and agent placement
+  +-- Rules, needs, movement, interactions
+  +-- Observation and action validation
+  |
 Agent Runtime
-  +-- Decision cycle
-  +-- Prompt/context assembly
-  +-- Tool selection and permission checks
-  +-- Memory interfaces
-  +-- Agent communication
+  +-- Decision cycle and context assembly
+  +-- Structured action proposal parser
+  +-- Simulation-only action catalog
+  +-- Memory and agent communication
   |
 Provider adapters
   +-- Ollama (initial)
-  +-- Future providers behind the same contract
-  |
-Environment adapters
-  +-- Task sandbox
-  +-- Grid/world simulation
-  +-- Social / multi-agent world
-  +-- Custom environments
+  +-- Future local model providers behind the same contract
 ```
 
-The UI never talks directly to Ollama. The backend owns provider access, experiment state, scheduling, persistence, and permissions.
+The UI never talks directly to Ollama. Agents never talk directly to the host OS, renderer, database, or network. The simulation engine owns all world state and is the only component allowed to apply agent-originated state changes.
 
 ## 2. Core domain concepts
 
 ### Project
-A workspace containing reusable agent profiles, environment definitions, tools, experiment templates, and runs.
+A workspace containing reusable agent profiles, world definitions, action catalogs, experiment templates, and runs.
 
 ### Experiment
 A reproducible configuration describing:
-- Experiment name, description, tags, and version.
-- One environment and its configuration.
-- One or more agent instances.
+- Experiment identity, description, tags, and schema version.
+- A world definition and its resolved configuration.
+- One or more agent instances and their population rules.
 - Provider/model assignments and generation parameters.
-- Agent instructions, goals, autonomy settings, and memory policy.
-- Tool permissions and communication policy.
-- Runtime limits, schedule, and stop conditions.
-- Random seed and evaluation configuration.
+- Agent instructions, goals, autonomy, senses, memory, and social policies.
+- Simulation rules, scheduler, communication, and time settings.
+- Run limits, stop conditions, random seeds, and evaluation settings.
 
 ### Agent profile and agent instance
-A profile is reusable configuration. An instance is a participant in a particular run and owns run-scoped state, memory, metrics, and history.
+A profile is reusable configuration. An instance is a participant in a particular run and owns position, state, needs, inventory, run-scoped memory, metrics, and history.
 
-### Environment
-A deterministic or seeded world that exposes observations and allowed actions through a typed contract. It owns world state and validates transitions.
+### World definition
+A versioned, editable description of terrain, zones, objects, resources, environment conditions, population, and enabled simulation rules.
+
+### Simulation engine
+The authoritative deterministic/seeded state machine. It validates every transition and computes agent observations. The 3D renderer is a client view and never owns authoritative state.
 
 ### Run
 One execution of an experiment. A run records its exact effective configuration and produces an append-only event stream.
 
 ### Event
-A timestamped record such as agent_started, model_requested, model_responded, tool_requested, tool_denied, tool_executed, message_sent, environment_changed, agent_error, run_paused, or run_completed.
+A timestamped record such as agent_started, model_requested, model_responded, action_proposed, action_rejected, action_applied, world_tick, resource_changed, agent_moved, message_sent, agent_error, run_paused, or run_completed.
 
 ## 3. Agent decision cycle
 
-A configurable cycle should follow this sequence:
-
 1. Scheduler selects an eligible agent.
-2. Runtime gathers observation, goals, relevant memories, recent events, and available tool descriptions.
-3. Provider adapter sends the request to the configured model.
-4. Runtime validates the response and any requested tool call.
-5. Permission policy checks whether the tool is enabled and allowed for this agent and run.
-6. Environment/tool adapter validates and executes the action.
-7. Runtime records the result and updates run-scoped memory according to policy.
-8. Scheduler decides when the agent gets another turn.
+2. Simulation computes the agent's observation according to its configured senses, visibility, and memory policy.
+3. Runtime assembles bounded context from observation, goals, memories, and permitted simulation actions.
+4. Provider adapter sends the request to the configured model.
+5. Runtime parses a structured action proposal. Free-form text is not executable.
+6. Action schema validates the action name and arguments.
+7. Policy checks whether the action is enabled for this experiment and agent.
+8. Simulation validates range, visibility, preconditions, costs, cooldowns, and world rules.
+9. Simulation applies or rejects the action and emits events.
+10. Memory and metrics update according to configuration; scheduler proceeds.
 
-The runtime must support configurable cycle policies: round-robin, turn-based, event-triggered, and bounded concurrent execution. The initial implementation should use predictable sequential scheduling.
+The initial scheduler is sequential and turn-based. Concurrent model requests and real-time scheduling are later extensions.
 
 ## 4. Provider abstraction
 
@@ -84,95 +85,116 @@ Define a provider interface that can:
 - List available models and provider metadata.
 - Validate a model identifier.
 - Generate a response from messages and generation settings.
-- Support tool calling when the model/provider supports it.
-- Return normalized usage, timing, finish reason, and raw provider metadata.
+- Support structured output/tool calling when the provider/model supports it.
+- Return normalized usage, timing, finish reason, and provider metadata.
 
-Ollama is the initial adapter. Do not scatter Ollama-specific HTTP calls through agent or environment code.
+Ollama is the initial adapter. Provider credentials and HTTP clients remain backend-only and are never exposed to agents.
 
-## 5. Environment contract
+## 5. Simulation engine contract
 
-An environment adapter should expose:
-- A configuration schema and defaults.
-- initialize(config, seed)
+The engine should expose typed, bounded operations:
+- validate_world_config(config)
+- initialize_world(config, seed)
 - observe(agent_id)
-- available_actions(agent_id)
-- execute(agent_id, action)
-- advance_time(delta)
-- get_state_snapshot()
+- list_available_actions(agent_id)
+- validate_action(agent_id, action)
+- apply_action(agent_id, action)
+- advance_tick()
+- get_snapshot()
 - evaluate(stop_conditions)
 - serialize_state() and restore_state()
 
-Every action must be schema-validated and permission-checked. Environment state transitions should be recorded as events. The first sandbox should be deliberately small and deterministic.
+Agent-facing actions are a closed catalog of simulation operations. There is no generic tool executor. No shell, filesystem, network, arbitrary code, database, browser, or operating-system actions exist in the agent interface.
 
-## 6. Memory layers
+All agent-originated world changes pass through the same validator and event log.
+
+## 6. World renderer and editor
+
+Use a separate frontend renderer, initially Three.js, for low-poly polygonal 3D visualization. It renders backend snapshots and events; it does not calculate authoritative rules or apply agent actions.
+
+The World Editor configures terrain, dimensions, biomes, objects, zones, population, resources, environment conditions, and simulation rules. Edit Mode and Simulation Mode are separate. Any live intervention is an explicit user control and is logged.
+
+## 7. Memory layers
 
 Memory is pluggable and configured per agent:
-- Working context: current observation and recent conversation.
+- Working context: current observation and recent interaction.
 - Episodic memory: run events and selected experiences.
-- Semantic memory: durable facts explicitly stored by the agent or policy.
-- Shared memory: optional environment/team knowledge with access rules.
+- Semantic memory: durable facts stored under the configured policy.
+- Shared memory: optional team/world knowledge with explicit access rules.
 
-A memory write is data, not a change to model weights. Memory retrieval should be bounded by configurable token/character budgets and retention policies.
+A memory write is data, not a change to model weights. Memory retrieval is bounded by token/character budgets and retention policies.
 
-## 7. Observability
+## 8. Observability
 
-The UI and event store should distinguish:
+The UI and event store distinguish:
 - Model request and response.
-- Agent-authored explanation or plan.
-- Structured action decision.
-- Tool call arguments.
-- Permission decision.
-- Tool execution result.
-- Environment state change.
-- Evaluation metrics.
+- Agent-authored explanation, plan, or rationale.
+- Structured action proposal.
+- Schema and policy validation.
+- Accepted/rejected action and reason.
+- Environment state transition.
+- World tick and metrics.
 
 Do not label generated text as hidden chain-of-thought. Call it model output, explanation, rationale, or plan depending on the output schema.
 
-## 8. Persistence and reproducibility
+## 9. Persistence and reproducibility
 
 Persist:
 - Experiment definition and version.
-- Effective run configuration snapshot.
+- Effective agent and world configuration snapshots.
 - Provider/model identifiers and generation parameters.
 - Prompt/template versions or hashes.
-- Environment version and random seed.
+- World generator version, assets/presets, and random seeds.
 - Ordered events with timestamps and sequence numbers.
-- Metrics and final state snapshot.
+- Metrics and final world-state snapshot.
 
-A replay mode should initially replay recorded events, not re-query the model. A later deterministic re-execution mode can be added where supported.
+Replay initially replays recorded events and snapshots, not fresh model calls.
 
-## 9. Security model
+## 10. Sandbox security contract
 
-- Default to localhost binding.
-- No shell, filesystem, network, or arbitrary Python tools by default.
-- Tools are registered explicitly and allow-listed per experiment and agent.
-- Tool arguments are schema-validated.
-- Environments receive only the capabilities they require.
-- External side effects require explicit user opt-in and approval policy.
-- Secrets are never placed in prompts or event logs.
-- Provide per-run token, time, turn, and tool-call limits.
+- Agents have no host-system capabilities, permanently.
+- No shell, subprocess, filesystem, arbitrary code, browser, database, or arbitrary network tools are implemented or registered.
+- Agent actions are a closed, schema-validated simulation action catalog.
+- Model output is untrusted data and is never evaluated or executed.
+- The simulation engine alone owns world state and applies validated transitions.
+- Hard runtime and population ceilings cannot be overridden by experiment settings.
+- Rejected actions never mutate state.
+- The 3D frontend is a visualization/editor client, not an execution environment for agents.
 
-## 10. Suggested package boundaries
+See [SANDBOX_SECURITY.md](SANDBOX_SECURITY.md) for the non-negotiable security contract.
+
+## 11. Suggested package boundaries
 
 ```text
 backend/
-  app/
+  laboratory/
     api/
     core/
     domain/
     providers/
     agents/
-    environments/
+    simulation/
+      world/
+      terrain/
+      systems/
+      rules/
+      actions/
+      observations/
     orchestration/
-    tools/
     memory/
     persistence/
     evaluation/
     events/
   tests/
 frontend/
+  src/
+    app/
+    editor/
+    world3d/
+    inspector/
+    experiment/
 docs/
 examples/
 ```
 
-Keep these boundaries logical; avoid introducing distributed services or microservices for a local desktop-scale application.
+Keep these boundaries logical; avoid distributed services or microservices for a local desktop-scale application.
