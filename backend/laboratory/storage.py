@@ -9,6 +9,7 @@ from typing import Any
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine, URL, make_url
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from laboratory.settings import get_settings
 
@@ -61,8 +62,95 @@ def get_engine() -> Engine:
     )
 
 
+def _configured_database_url() -> URL:
+    """Return the parsed database URL from the active configuration."""
+    settings = get_settings()
+    if settings.database_url:
+        return make_url(settings.database_url)
+    return URL.create(
+        drivername="mysql+pymysql",
+        username=settings.database_user,
+        password=settings.database_password.get_secret_value(),
+        host=settings.database_host,
+        port=settings.database_port,
+        database=settings.database_name,
+        query={"charset": "utf8mb4"},
+    )
+
+
+def _is_unknown_database(error: OperationalError) -> bool:
+    """Check for MySQL/MariaDB error 1049 without matching localized text."""
+    original = error.orig
+    return bool(original.args) and original.args[0] == 1049
+
+
+def ensure_database_exists() -> None:
+    """Create the configured MySQL database if it is missing and privileges allow.
+
+    Existing databases only need normal connection privileges. CREATE DATABASE
+    permission is required only when the configured database does not exist.
+    SQLite databases are created automatically by SQLite and need no extra step.
+    """
+    database_url = _configured_database_url()
+    if database_url.get_backend_name() == "sqlite":
+        return
+    if database_url.get_backend_name() != "mysql":
+        raise RuntimeError(
+            f"Automatic database creation is not supported for "
+            f"'{database_url.get_backend_name()}'."
+        )
+
+    # First try the normal connection. This avoids requiring CREATE DATABASE
+    # privileges when the database already exists.
+    probe_engine = create_engine(database_url, pool_pre_ping=True)
+    try:
+        with probe_engine.connect():
+            return
+    except OperationalError as error:
+        if not _is_unknown_database(error):
+            raise RuntimeError(
+                "Laboratory could not connect to the configured MySQL database. "
+                "Check that MySQL is running and verify the host, port, username "
+                "and password in your .env file."
+            ) from error
+    finally:
+        probe_engine.dispose()
+
+    # The database is missing. Connect to the server without selecting a
+    # database, then create it using dialect-safe identifier quoting.
+    server_engine = create_engine(
+        database_url.set(database=None),
+        pool_pre_ping=True,
+    )
+    database_name = database_url.database
+    if not database_name:
+        server_engine.dispose()
+        raise RuntimeError(
+            "No database name is configured. Set LAB_DATABASE_NAME or include "
+            "a database name in LAB_DATABASE_URL."
+        )
+
+    try:
+        quoted_name = server_engine.dialect.identifier_preparer.quote(database_name)
+        with server_engine.begin() as connection:
+            connection.execute(text(
+                f"CREATE DATABASE IF NOT EXISTS {quoted_name} "
+                "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+            ))
+    except SQLAlchemyError as error:
+        raise RuntimeError(
+            f"The MySQL database '{database_name}' does not exist and Laboratory "
+            "could not create it. The configured user needs the MySQL CREATE "
+            "privilege. Grant that privilege or create the database manually; "
+            "then restart Laboratory."
+        ) from error
+    finally:
+        server_engine.dispose()
+
+
 def initialize_database() -> None:
-    """Create Laboratory's application tables when they do not exist yet."""
+    """Ensure the database exists, then create Laboratory's application tables."""
+    ensure_database_exists()
     statements = (
         """
         CREATE TABLE IF NOT EXISTS projects (
