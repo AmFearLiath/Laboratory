@@ -62,7 +62,7 @@ async def ollama_status(
     tags=["providers"],
 )
 async def ollama_models(
-    provider: OllamaProvider = Depends(get_provider),
+    provider: Annotated[OllamaProvider, Depends(get_provider)],
 ) -> ModelsResponse:
     """List locally installed Ollama models."""
 
@@ -84,7 +84,7 @@ async def ollama_models(
 )
 async def playground_chat(
     body: PlaygroundChatRequest,
-    provider: OllamaProvider = Depends(get_provider),
+    provider: Annotated[OllamaProvider, Depends(get_provider)],
 ) -> PlaygroundChatResponse:
     """Send a single chat request to the selected local Ollama model."""
 
