@@ -2,32 +2,28 @@
 <html lang="de">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#11151b"><meta name="description" content="Local-first AI agent research laboratory">
-  <title>Laboratory — AI Agent Research</title>
+  <meta name="theme-color" content="#11151b"><meta name="description" content="Autonomous AI agent life simulations">
+  <title>Laboratory — Agent Simulation</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <aside class="sidebar">
     <div class="brand"><span class="brand-mark">L</span><div><strong>LABORATORY</strong><small>AI AGENT RESEARCH</small></div></div>
-    <div class="nav-group"><div class="nav-label">WORKSPACE</div>
-      <button class="nav active" data-view="overview"><span class="nav-icon">◈</span><span>Overview</span></button>
-      <button class="nav" data-view="projects"><span class="nav-icon">▦</span><span>Projects</span></button>
+    <div class="nav-group"><div class="nav-label">SIMULATION</div>
+      <button class="nav active" data-view="overview"><span class="nav-icon">◈</span><span>Übersicht</span></button>
+      <button class="nav" data-view="simulations"><span class="nav-icon">◎</span><span>Simulationen</span></button>
+      <button class="nav" data-view="agents"><span class="nav-icon">♙</span><span>Agenten</span></button>
+      <button class="nav" data-view="runs"><span class="nav-icon">◷</span><span>Beobachtung & Verlauf</span></button>
     </div>
-    <div class="nav-group"><div class="nav-label">MODELS & AGENTS</div>
-      <button class="nav" data-view="models"><span class="nav-icon">◉</span><span>Model Laboratory</span></button>
-      <button class="nav" data-view="playground"><span class="nav-icon">▤</span><span>Playground</span></button>
-      <button class="nav" data-view="simulations"><span class="nav-icon">◎</span><span>Simulation Management</span></button>
-    </div>
-    <div class="nav-group"><div class="nav-label">EXPERIMENTS</div>
-      <button class="nav" data-view="experiments"><span class="nav-icon">⌘</span><span>Experiment Studio</span></button>
-      <button class="nav" data-view="runs"><span class="nav-icon">◷</span><span>Run History</span></button>
+    <div class="nav-group"><div class="nav-label">MODELLE</div>
+      <button class="nav" data-view="models"><span class="nav-icon">◉</span><span>Ollama-Modelle</span></button>
     </div>
     <div class="sidebar-bottom"><span class="status-dot"></span> LOCAL ENVIRONMENT <small>Sandbox protected</small></div>
   </aside>
   <main class="main">
-    <header class="topbar"><div><span class="eyebrow">RESEARCH WORKSPACE</span><h1 id="page-title">Overview</h1><p id="page-description" class="page-description">Your research activity at a glance.</p></div><div class="top-actions"><span id="ollama-state" class="pill">Checking Ollama…</span><button class="icon-button" id="refresh" title="Refresh data">↻</button></div></header>
+    <header class="topbar"><div><span class="eyebrow">AGENT LIFE SIMULATION</span><h1 id="page-title">Overview</h1><p id="page-description" class="page-description">Deine Simulationen und Agenten auf einen Blick.</p></div><div class="top-actions"><span id="ollama-state" class="pill">Checking Ollama…</span><button class="icon-button" id="refresh" title="Refresh data">↻</button></div></header>
     <section id="view" class="view"><div class="loading">Initializing Laboratory…</div></section>
-    <footer>LABORATORY <span>LOCAL-FIRST · CLOSED SIMULATION SANDBOX</span><span id="api-state">API CONNECTING</span></footer>
+    <footer>LABORATORY <span>AUTONOMOUS AGENTS · CLOSED SIMULATION SANDBOX</span><span id="api-state">API CONNECTING</span></footer>
   </main>
   <script src="/static/app.js" defer></script>
 </body></html>
