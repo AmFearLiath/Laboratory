@@ -12,9 +12,8 @@ Agents can only propose actions from a finite simulation catalog: `move`, `gathe
 
 Requirements: Python 3.11+, Ollama installed and running, MySQL/XAMPP running, and at least one Ollama model pulled.
 
-1. Create a MySQL database named `laboratory` in phpMyAdmin using `utf8mb4`.
-2. Copy `.env.example` to `.env` and adjust credentials if needed.
-3. Start Laboratory:
+1. Copy `.env.example` to `.env` and adjust credentials if needed.
+2. Start MySQL/XAMPP and then Laboratory. Laboratory creates the `laboratory` database automatically if it is missing and the configured MySQL user has the required `CREATE` privilege.
 
 ```bash
 ollama pull qwen2.5:3b
@@ -44,7 +43,7 @@ Open **http://127.0.0.1:8000**. API documentation: **http://127.0.0.1:8000/docs*
 
 MySQL is the default backend, configured for XAMPP on `127.0.0.1:3307`, database `laboratory`, user `root`, empty password. Change the `LAB_DATABASE_*` values in `.env` to suit your installation. A complete `LAB_DATABASE_URL` can override them. SQLite remains available as an optional development/test backend, not the default.
 
-Laboratory creates its tables at startup. The database itself must already exist.
+Laboratory checks the configured MySQL database at startup and creates it automatically when missing and permitted. The configured user needs the MySQL `CREATE` privilege only for this first-time creation. Laboratory then creates and manages its application tables. It does not create users or grant privileges.
 
 ## Included in this release
 
