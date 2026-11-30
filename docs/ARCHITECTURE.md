@@ -110,11 +110,19 @@ All agent-originated world changes pass through the same validator and event log
 
 ## 6. World renderer and editor
 
-Use a separate frontend renderer, initially Three.js, for low-poly polygonal 3D visualization. It renders backend snapshots and events; it does not calculate authoritative rules or apply agent actions.
+Use a separate frontend renderer, initially Three.js. Primitive geometry and colored polygons are the complete default representation; external assets are never required. An optional visual descriptor/asset mapping layer can attach user-provided models, materials, textures, animations, and effects to simulation entity types. Missing assets fall back to primitives. The renderer displays backend snapshots and events; it does not calculate authoritative rules or apply agent actions. Visual assets cannot change simulation behavior.
 
 The World Editor configures terrain, dimensions, biomes, objects, zones, population, resources, environment conditions, and simulation rules. Edit Mode and Simulation Mode are separate. Any live intervention is an explicit user control and is logged.
 
-## 7. Memory layers
+## 7. Agent tools, roles, tasks, and needs
+
+Agent profiles may assign distinct roles, duties, tasks, needs, and toolsets. These are configuration and policy data interpreted by the runtime and simulation—not executable extensions.
+
+Tools are selected from a closed, application-implemented simulation tool registry. Each tool has a strict input/output schema and bounded policy metadata. Profiles may enable a subset and narrow its limits, but cannot add code, callbacks, network integrations, or host capabilities. A tool invocation follows the same validation and event-recording path as every other simulation action.
+
+Roles define responsibilities and constraints. Tasks define objectives, priorities, dependencies, and completion criteria. Needs are optional simulation state systems (for example hunger, thirst, energy, safety, or social contact) and can be enabled independently per experiment or agent type.
+
+## 8. Memory layers
 
 Memory is pluggable and configured per agent:
 - Working context: current observation and recent interaction.
@@ -124,7 +132,7 @@ Memory is pluggable and configured per agent:
 
 A memory write is data, not a change to model weights. Memory retrieval is bounded by token/character budgets and retention policies.
 
-## 8. Observability
+## 9. Observability
 
 The UI and event store distinguish:
 - Model request and response.
@@ -137,7 +145,7 @@ The UI and event store distinguish:
 
 Do not label generated text as hidden chain-of-thought. Call it model output, explanation, rationale, or plan depending on the output schema.
 
-## 9. Persistence and reproducibility
+## 10. Persistence and reproducibility
 
 Persist:
 - Experiment definition and version.
@@ -150,7 +158,7 @@ Persist:
 
 Replay initially replays recorded events and snapshots, not fresh model calls.
 
-## 10. Sandbox security contract
+## 11. Sandbox security contract
 
 - Agents have no host-system capabilities, permanently.
 - No shell, subprocess, filesystem, arbitrary code, browser, database, or arbitrary network tools are implemented or registered.
@@ -163,7 +171,7 @@ Replay initially replays recorded events and snapshots, not fresh model calls.
 
 See [SANDBOX_SECURITY.md](SANDBOX_SECURITY.md) for the non-negotiable security contract.
 
-## 11. Suggested package boundaries
+## 12. Suggested package boundaries
 
 ```text
 backend/
