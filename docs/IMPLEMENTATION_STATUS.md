@@ -11,7 +11,7 @@ This page distinguishes working code from product direction.
 - Configurable MySQL host, port, database, username, password, and optional full connection URL.
 - SQLite support for isolated tests and optional development use.
 - Project, experiment, and completed-run persistence.
-- Sequential grid-world simulation with seeded initialization.
+- Sequential grid-world simulation with seeded initialization and a user-defined shared agent goal per run.
 - Agent spawn, local observation, energy, inventory, resource gathering, movement, rest, in-world messages, and wait.
 - Closed action catalog, strict JSON parsing, schema validation, boundary checks, and event records.
 - Run snapshots and event history.
@@ -29,9 +29,9 @@ This page distinguishes working code from product direction.
 
 ## Known first-release constraints
 
-- Runs execute synchronously in the request and agents are scheduled sequentially.
+- Agent runs execute synchronously in the request and agents are scheduled sequentially.
 - Model requests can take time; the browser waits for the run response.
 - The initial world is a bounded 2D grid, not the final 3D world editor.
-- Agent configuration is submitted as part of a run request.\n- The current UI provides a starter workflow; reusable agent profiles and detailed per-agent configuration are not implemented yet.
+- Agent configuration and a shared run goal are submitted as part of a run request.\n- The current UI provides a starter workflow; reusable agent profiles and detailed per-agent configuration are not implemented yet.
 - The simulation action catalog is intentionally small and cannot be extended by prompts or agent profiles.
-- MySQL database creation is a one-time manual setup step; Laboratory creates its tables automatically.
+- When the configured MySQL account has CREATE DATABASE permission, Laboratory creates the configured database automatically if it does not exist; application tables are created automatically.
