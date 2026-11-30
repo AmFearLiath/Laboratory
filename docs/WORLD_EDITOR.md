@@ -4,7 +4,14 @@
 
 Laboratory is a configurable simulated habitat for AI agents. Agents do not merely exchange chat messages: they inhabit a visual 3D world, receive observations from that world, and interact with it only through a finite set of simulation actions.
 
-The first visual style is low-poly / polygonal 3D. Textures are optional. Clear shapes, readable terrain, agent silhouettes, object states, and useful inspection overlays matter more than visual fidelity.
+The first visual style is deliberately primitive-first: colored polygons and basic geometric solids are enough. No external assets, detailed models, or textures are required for the simulation to work. Clear silhouettes, readable terrain, agent states, and useful inspection overlays matter more than visual fidelity.
+
+The renderer must support two interchangeable presentation levels:
+
+1. **Primitive mode (default):** procedural geometry such as boxes, capsules, cylinders, spheres, planes, and low-poly meshes, using configurable colors and simple materials. Every agent, resource, structure, and terrain feature must have a usable primitive representation.
+2. **Asset-enhanced mode (optional):** users may assign models, materials, textures, animations, particles, and lighting presets to existing world and agent types. Assets enrich presentation only; they never define simulation behavior or become required dependencies.
+
+A stable visual descriptor / asset mapping layer connects simulation entity types to renderer representations. Missing, invalid, or unloaded assets always fall back to a primitive representation. Switching visual mode or replacing an asset must not change entity identity, rules, coordinates, collision logic, or experiment results.
 
 ## 1. World Editor
 
