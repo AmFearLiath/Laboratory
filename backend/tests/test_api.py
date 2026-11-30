@@ -103,3 +103,13 @@ def test_agent_run_accepts_and_records_user_goal() -> None:
     started = next(event for event in events if event["type"] == "run_started")
     assert started["payload"]["goal"] == "Explore the world carefully."
     assert started["payload"]["agent_count"] == 1
+
+
+def test_provider_registry_endpoint() -> None:
+    with create_test_client() as client:
+        response = client.get("/api/providers")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"id": "ollama", "name": "Ollama", "available": True}
+    ]
