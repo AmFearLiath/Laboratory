@@ -1,88 +1,180 @@
-"""Small SQLite persistence layer for local projects and experiment definitions.
+"""SQLAlchemy persistence for Laboratory projects and experiment data.
 
-Only Laboratory's own application services access this database. Simulated
-agents never receive a database handle or persistence capability.
+Only Laboratory's application services access this database. Simulated agents
+never receive a database handle or persistence capability.
 """
 import json
-import sqlite3
-from pathlib import Path
+from functools import lru_cache
 from typing import Any
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine, URL
 
 from laboratory.settings import get_settings
 
 
-def database_path() -> Path:
-    """Resolve the configured local database path and create its parent."""
-    path = Path(get_settings().database_path).expanduser().resolve()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    return path
+# SQL identifiers cannot be bound as query parameters. Keep both table names
+# and column names restricted to this application-owned allowlist.
+_TABLE_COLUMNS: dict[str, tuple[str, ...]] = {
+    "projects": (
+        "id", "name", "description", "config_json", "created_at", "updated_at",
+    ),
+    "experiments": (
+        "id", "project_id", "name", "description", "config_json",
+        "created_at", "updated_at",
+    ),
+    "runs": (
+        "id", "experiment_id", "status", "seed", "state_json", "events_json",
+        "created_at", "updated_at",
+    ),
+}
 
 
-def connect() -> sqlite3.Connection:
-    """Open a short-lived SQLite connection with row mapping enabled."""
-    connection = sqlite3.connect(database_path())
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    return connection
+@lru_cache(maxsize=1)
+def get_engine() -> Engine:
+    """Create and cache the configured SQLAlchemy engine."""
+    settings = get_settings()
+
+    if settings.database_url:
+        database_url = settings.database_url
+    else:
+        database_url = URL.create(
+            drivername="mysql+pymysql",
+            username=settings.database_user,
+            password=settings.database_password.get_secret_value(),
+            host=settings.database_host,
+            port=settings.database_port,
+            database=settings.database_name,
+            query={"charset": "utf8mb4"},
+        )
+
+    connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
+    return create_engine(
+        database_url,
+        pool_pre_ping=True,
+        connect_args=connect_args,
+    )
 
 
 def initialize_database() -> None:
-    """Create the version-one local schema if it does not yet exist."""
-    with connect() as db:
-        db.executescript("""
+    """Create Laboratory's application tables when they do not exist yet."""
+    statements = (
+        """
         CREATE TABLE IF NOT EXISTS projects (
-            id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
-            config_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
-        );
+            id VARCHAR(36) PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            description TEXT NOT NULL,
+            config_json LONGTEXT NOT NULL,
+            created_at VARCHAR(40) NOT NULL,
+            updated_at VARCHAR(40) NOT NULL
+        )
+        """,
+        """
         CREATE TABLE IF NOT EXISTS experiments (
-            id TEXT PRIMARY KEY, project_id TEXT, name TEXT NOT NULL,
-            description TEXT NOT NULL DEFAULT '', config_json TEXT NOT NULL,
-            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-            FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE SET NULL
-        );
+            id VARCHAR(36) PRIMARY KEY,
+            project_id VARCHAR(36) NULL,
+            name VARCHAR(100) NOT NULL,
+            description TEXT NOT NULL,
+            config_json LONGTEXT NOT NULL,
+            created_at VARCHAR(40) NOT NULL,
+            updated_at VARCHAR(40) NOT NULL,
+            CONSTRAINT fk_experiments_project
+                FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+        )
+        """,
+        """
         CREATE TABLE IF NOT EXISTS runs (
-            id TEXT PRIMARY KEY, experiment_id TEXT NOT NULL, status TEXT NOT NULL,
-            seed INTEGER NOT NULL, state_json TEXT NOT NULL, events_json TEXT NOT NULL,
-            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-            FOREIGN KEY(experiment_id) REFERENCES experiments(id) ON DELETE CASCADE
-        );
-        """)
+            id VARCHAR(36) PRIMARY KEY,
+            experiment_id VARCHAR(36) NOT NULL,
+            status VARCHAR(30) NOT NULL,
+            seed BIGINT NOT NULL,
+            state_json LONGTEXT NOT NULL,
+            events_json LONGTEXT NOT NULL,
+            created_at VARCHAR(40) NOT NULL,
+            updated_at VARCHAR(40) NOT NULL,
+            CONSTRAINT fk_runs_experiment
+                FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE
+        )
+        """,
+    )
+    engine = get_engine()
+    with engine.begin() as connection:
+        for statement in statements:
+            connection.execute(text(statement))
+
+
+def _validate_table(table: str) -> tuple[str, ...]:
+    """Return allowed columns for a known table or reject the table."""
+    try:
+        return _TABLE_COLUMNS[table]
+    except KeyError as exc:
+        raise ValueError("Unsupported table.") from exc
 
 
 def list_records(table: str) -> list[dict[str, Any]]:
     """List records from the fixed internal table allowlist."""
-    if table not in {"projects", "experiments", "runs"}:
-        raise ValueError("Unsupported table.")
-    with connect() as db:
-        rows = db.execute(f"SELECT * FROM {table} ORDER BY created_at DESC").fetchall()
+    _validate_table(table)
+    with get_engine().connect() as connection:
+        rows = connection.execute(
+            text(f"SELECT * FROM {table} ORDER BY created_at DESC")
+        ).mappings().all()
     return [dict(row) for row in rows]
 
 
 def get_record(table: str, record_id: str) -> dict[str, Any] | None:
     """Fetch one record from the fixed internal table allowlist."""
-    if table not in {"projects", "experiments", "runs"}:
-        raise ValueError("Unsupported table.")
-    with connect() as db:
-        row = db.execute(f"SELECT * FROM {table} WHERE id = ?", (record_id,)).fetchone()
+    _validate_table(table)
+    with get_engine().connect() as connection:
+        row = connection.execute(
+            text(f"SELECT * FROM {table} WHERE id = :record_id"),
+            {"record_id": record_id},
+        ).mappings().first()
     return dict(row) if row else None
 
 
 def save_record(table: str, record: dict[str, Any]) -> None:
-    """Insert or replace a validated application-owned record."""
-    if table not in {"projects", "experiments", "runs"}:
-        raise ValueError("Unsupported table.")
+    """Insert or update one application-owned record."""
+    allowed_columns = _validate_table(table)
     columns = list(record)
-    values = [json.dumps(value) if isinstance(value, (dict, list)) else value
-              for value in record.values()]
-    placeholders = ", ".join("?" for _ in columns)
-    names = ", ".join(columns)
-    updates = ", ".join(f"{name}=excluded.{name}" for name in columns if name != "id")
-    with connect() as db:
-        db.execute(
-            f"INSERT INTO {table} ({names}) VALUES ({placeholders}) "
-            f"ON CONFLICT(id) DO UPDATE SET {updates}",
-            values,
+
+    if not columns or "id" not in record:
+        raise ValueError("A record must contain an id.")
+    if any(column not in allowed_columns for column in columns):
+        raise ValueError("Unsupported record column.")
+
+    values = {
+        column: (
+            json.dumps(value, ensure_ascii=False)
+            if isinstance(value, (dict, list))
+            else value
         )
+        for column, value in record.items()
+    }
+
+    with get_engine().begin() as connection:
+        existing = connection.execute(
+            text(f"SELECT id FROM {table} WHERE id = :record_id"),
+            {"record_id": record["id"]},
+        ).first()
+
+        if existing:
+            update_columns = [column for column in columns if column != "id"]
+            if not update_columns:
+                return
+            assignments = ", ".join(
+                f"{column} = :{column}" for column in update_columns
+            )
+            connection.execute(
+                text(f"UPDATE {table} SET {assignments} WHERE id = :id"),
+                values,
+            )
+        else:
+            column_names = ", ".join(columns)
+            placeholders = ", ".join(f":{column}" for column in columns)
+            connection.execute(
+                text(f"INSERT INTO {table} ({column_names}) VALUES ({placeholders})"),
+                values,
+            )
 
 
 def decode_record(record: dict[str, Any], json_fields: tuple[str, ...]) -> dict[str, Any]:
