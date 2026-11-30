@@ -2,8 +2,8 @@
 
 from fastapi.testclient import TestClient
 
-from laboratory.app import create_app
 from laboratory.api.routes import get_provider
+from laboratory.app import create_app
 
 
 class FakeOllamaProvider:
