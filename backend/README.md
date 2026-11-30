@@ -10,9 +10,8 @@
 ## Database setup (XAMPP)
 
 1. Start **MySQL** in the XAMPP Control Panel.
-2. Open phpMyAdmin (usually http://127.0.0.1/phpmyadmin).
-3. Create a database named **laboratory** with the `utf8mb4` character set and a Unicode collation.
-4. Edit the database section in `.env` if your credentials differ from the XAMPP defaults.
+2. Edit the database section in `.env` if your credentials differ from the XAMPP defaults.
+3. Start Laboratory. It first checks whether the configured database exists and creates it with `utf8mb4` if it is missing and the configured MySQL user has the required `CREATE` privilege.
 
 Default local connection:
 
@@ -22,7 +21,7 @@ Default local connection:
 - User: `root`
 - Password: empty
 
-Laboratory creates its own tables on startup. It does not attempt to create the database itself or request database-administration privileges.
+Laboratory creates its database (when missing and permitted) and its application tables automatically. If the database is missing and the configured user lacks the MySQL `CREATE` privilege, startup stops with an actionable error. If the database already exists, normal access privileges are sufficient.
 
 ## Setup
 
