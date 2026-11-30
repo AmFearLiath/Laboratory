@@ -47,7 +47,7 @@ Laboratory checks the configured MySQL database at startup and creates it automa
 
 ## Included in this release
 
-- Dark dashboard with overview, model laboratory, experiments, agent action catalog, and run history.
+- Dark dashboard with grouped navigation, beginner-friendly project and experiment setup, Model Laboratory, dedicated multi-turn Playground, Agent Laboratory, and guided run history.
 - Ollama status, installed model discovery, and a chat playground.
 - SQLAlchemy persistence with MySQL/PyMySQL as default.
 - Experiment configuration with a grid world, resources, seed, and run limits.
@@ -89,7 +89,7 @@ Tests use a temporary SQLite database so no local MySQL server is needed for CI.
 
 ## Current scope and next milestones
 
-This is a working first vertical slice, not yet the entire long-term vision. The current simulation is a 2D grid foundation, not the planned Three.js 3D world editor. Advanced memory backends, reusable agent profile editor, multiple provider adapters, experiment statistics, run replay controls, module management, and the Laboratory Assistant remain future milestones. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+This is a working first vertical slice, not yet the entire long-term vision. The current simulation is a 2D grid foundation, not the planned Three.js 3D world editor. Advanced memory backends, reusable agent profile editor, multiple provider adapters, experiment statistics, run replay controls, module management, and the Laboratory Assistant remain future milestones. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md), [docs/USER_EXPERIENCE.md](docs/USER_EXPERIENCE.md), and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## License
 
