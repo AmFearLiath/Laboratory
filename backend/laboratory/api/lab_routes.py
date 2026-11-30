@@ -80,6 +80,29 @@ async def create_experiment(body: ExperimentInput) -> dict[str, Any]:
     return decode_record(record, ("config_json",))
 
 
+@router.put("/experiments/{experiment_id}", tags=["experiments"])
+async def update_experiment(experiment_id: str, body: ExperimentInput) -> dict[str, Any]:
+    """Update a saved simulation/experiment definition without changing past runs."""
+    existing = get_record("experiments", experiment_id)
+    if not existing:
+        raise HTTPException(404, "Experiment not found.")
+    if body.project_id and not get_record("projects", body.project_id):
+        raise HTTPException(404, "Project not found.")
+    timestamp = now()
+    config = body.config if body.config else json.loads(existing["config_json"])
+    record = {
+        "id": experiment_id,
+        "project_id": body.project_id,
+        "name": body.name,
+        "description": body.description,
+        "config_json": json.dumps(config, ensure_ascii=False),
+        "created_at": existing["created_at"],
+        "updated_at": timestamp,
+    }
+    save_record("experiments", record)
+    return decode_record(record, ("config_json",))
+
+
 @router.get("/experiments/{experiment_id}", tags=["experiments"])
 async def get_experiment(experiment_id: str) -> dict[str, Any]:
     record = get_record("experiments", experiment_id)
