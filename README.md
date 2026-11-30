@@ -8,9 +8,18 @@ The guiding principle is:
 
 > Everything that affects an experiment should be inspectable, configurable, reproducible, and independently adjustable.
 
-## Project status
+## Current implementation
 
-This repository is the initial project foundation and architecture specification. The implementation is intentionally staged: establish the contracts and configuration model first, then build the runtime and UI around them.
+The first backend vertical slice is in place:
+
+- FastAPI application with configurable local settings.
+- Ollama connectivity and version check.
+- Discovery of installed Ollama models.
+- Non-streaming playground chat endpoint.
+- Provider adapter isolated from the rest of the application.
+- Mocked unit and API tests plus a GitHub Actions CI workflow.
+
+The agent runtime, multi-agent scheduler, environment simulation, configuration UI, and observation dashboard are planned next. The conceptual survival experiment under `examples/` is a configuration example, not yet executable by the runtime.
 
 ## Core goals
 
@@ -23,13 +32,6 @@ This repository is the initial project foundation and architecture specification
 - Observe actions, tool calls, messages, state changes, and model outputs.
 - Persist experiments and replay or compare their results.
 - Keep provider, agent, environment, runtime, and UI concerns modular.
-
-## Non-goals
-
-- Ollama is not the experiment orchestrator; it is an LLM provider/runtime.
-- The system must not assume that generated explanations are a faithful representation of hidden model reasoning.
-- No agent should receive unrestricted host operating-system access by default.
-- No experiment should silently modify model weights. Learning through memory and experience is distinct from model training.
 
 ## Product principles
 
@@ -62,4 +64,4 @@ Experiments run with explicit tool permissions. Environment tools should operate
 
 ## Development
 
-Implementation instructions and the first vertical slice will be added to the roadmap. The repository currently contains the product and architecture foundation only.
+See [backend/README.md](backend/README.md) for local setup, API endpoints, and tests.
