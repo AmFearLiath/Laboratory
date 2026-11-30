@@ -41,6 +41,7 @@ class RunInput(BaseModel):
     seed: int = Field(default=1, ge=0, le=2**31 - 1)
     model: str = Field(min_length=1, max_length=200)
     max_turns: int = Field(default=10, ge=1, le=100)
+    goal: str = Field(default="Explore the world, gather resources when possible, and preserve your energy.", min_length=1, max_length=1000)
     agents: list[dict[str, Any]] = Field(min_length=1, max_length=20)
 
 
@@ -105,6 +106,8 @@ async def start_run(experiment_id: str, body: RunInput, provider: AgentProvider)
             raise HTTPException(422, str(exc)) from exc
 
     run_id = str(uuid.uuid4())
+    world.emit("run_started", {"goal": body.goal, "model": body.model,
+                              "agent_count": len(body.agents), "max_turns": body.max_turns})
     system_prompt = (
         "You are an inhabitant of a closed grid-world simulation. Choose exactly one "
         "action from the supplied catalog. Return ONLY JSON with keys action and arguments. "
@@ -116,8 +119,7 @@ async def start_run(experiment_id: str, body: RunInput, provider: AgentProvider)
             if agent["energy"] <= 0:
                 continue
             observation = world.observe(agent_id)
-            goal = str(next((a.get("goal") for a in body.agents
-                             if str(a.get("id") or "") == agent_id), "Explore and gather resources."))
+            goal = body.goal
             prompt = json.dumps({"goal": goal, "observation": observation}, ensure_ascii=False)
             try:
                 response = await provider.chat(
