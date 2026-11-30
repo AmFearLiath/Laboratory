@@ -1,16 +1,20 @@
 # Laboratory
 
-**A local-first, modular AI-agent research platform powered by Ollama.**
+**A local-first, modular AI-agent research platform powered by Ollama and MySQL.**
 
-Laboratory lets you configure local models, create reproducible experiments, run simulated agents in a closed environment, and inspect their actions and outcomes. The runnable first release includes an API, a dark web dashboard, Ollama model discovery/playground, SQLite persistence, experiment management, and a bounded grid-world simulation.
+Laboratory lets you configure local models, create reproducible experiments, run simulated agents in a closed environment, and inspect their actions and outcomes. The runnable first release includes an API, a dark web dashboard, Ollama model discovery/playground, MySQL persistence, experiment management, and a bounded grid-world simulation.
 
 ## Security is a product boundary
 
-Agents can only propose actions from a finite simulation catalog: `move`, `gather`, `rest`, `say`, and `wait`. Model output is parsed as strict JSON, validated, and applied by the simulation engine. No agent-facing shell, subprocess, filesystem, browser, database, arbitrary network, or code execution exists. This cannot be enabled in settings.
+Agents can only propose actions from a finite simulation catalog: `move`, `gather`, `rest`, `say`, and `wait`. Model output is parsed as strict JSON, validated, and applied by the simulation engine. No agent-facing shell, subprocess, filesystem, browser, database, arbitrary network, or code execution exists. This cannot be enabled in settings. The application itself uses its own database service; that connection is never exposed to agents.
 
 ## Quick start
 
-Requirements: Python 3.11+, Ollama installed and running, and at least one model pulled.
+Requirements: Python 3.11+, Ollama installed and running, MySQL/XAMPP running, and at least one Ollama model pulled.
+
+1. Create a MySQL database named `laboratory` in phpMyAdmin using `utf8mb4`.
+2. Copy `.env.example` to `.env` and adjust credentials if needed.
+3. Start Laboratory:
 
 ```bash
 ollama pull qwen2.5:3b
@@ -36,13 +40,17 @@ uvicorn laboratory.app:app --app-dir backend --reload --host 127.0.0.1 --port 80
 
 Open **http://127.0.0.1:8000**. API documentation: **http://127.0.0.1:8000/docs**.
 
-If Ollama uses another local address, set `LAB_OLLAMA_BASE_URL` in `.env`. Laboratory binds to localhost by default.
+## Database configuration
+
+MySQL is the default backend, configured for XAMPP on `127.0.0.1:3307`, database `laboratory`, user `root`, empty password. Change the `LAB_DATABASE_*` values in `.env` to suit your installation. A complete `LAB_DATABASE_URL` can override them. SQLite remains available as an optional development/test backend, not the default.
+
+Laboratory creates its tables at startup. The database itself must already exist.
 
 ## Included in this release
 
 - Dark dashboard with overview, model laboratory, experiments, agent action catalog, and run history.
 - Ollama status, installed model discovery, and a chat playground.
-- Local SQLite persistence for projects, experiments, and completed runs.
+- SQLAlchemy persistence with MySQL/PyMySQL as default.
 - Experiment configuration with a grid world, resources, seed, and run limits.
 - Sequential multi-agent decision loop using Ollama.
 - Strict JSON action parsing and a finite, validated simulation action catalog.
@@ -69,12 +77,14 @@ pytest
 ruff check backend
 ```
 
+Tests use a temporary SQLite database so no local MySQL server is needed for CI.
+
 ## Project structure
 
 - `backend/laboratory/providers`: model-provider adapters.
 - `backend/laboratory/api`: HTTP API.
 - `backend/laboratory/simulation.py`: authoritative closed-world simulation.
-- `backend/laboratory/storage.py`: application-owned SQLite persistence.
+- `backend/laboratory/storage.py`: SQLAlchemy persistence service.
 - `frontend`: dashboard assets served locally by FastAPI.
 - `docs`: architecture, security, configuration, world editor, and roadmap.
 
