@@ -6,7 +6,7 @@ This page distinguishes working code from product direction.
 
 - FastAPI application and Ollama HTTP adapter.
 - Ollama status, model discovery, and non-streaming playground chat.
-- Dark browser dashboard served locally by FastAPI.
+- Dark browser dashboard served locally by FastAPI, with grouped navigation and beginner-oriented workflows.\n- Dedicated multi-turn Playground with model selection and chat history for the current page session.\n- Guided project and experiment creation, optional collapsed world settings, and a guided simulation-run form.\n- Run result view with world snapshot and recorded event timeline.
 - SQLAlchemy persistence with MySQL/PyMySQL as the default backend.
 - Configurable MySQL host, port, database, username, password, and optional full connection URL.
 - SQLite support for isolated tests and optional development use.
@@ -32,6 +32,6 @@ This page distinguishes working code from product direction.
 - Runs execute synchronously in the request and agents are scheduled sequentially.
 - Model requests can take time; the browser waits for the run response.
 - The initial world is a bounded 2D grid, not the final 3D world editor.
-- Agent configuration is submitted as part of a run request.
+- Agent configuration is submitted as part of a run request.\n- The current UI provides a starter workflow; reusable agent profiles and detailed per-agent configuration are not implemented yet.
 - The simulation action catalog is intentionally small and cannot be extended by prompts or agent profiles.
 - MySQL database creation is a one-time manual setup step; Laboratory creates its tables automatically.
