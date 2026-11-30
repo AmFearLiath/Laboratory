@@ -118,10 +118,23 @@ def ensure_database_exists() -> None:
 
     # The database is missing. Connect to the server without selecting a
     # database, then create it using dialect-safe identifier quoting.
-    server_engine = create_engine(
-        database_url.set(database=None),
-        pool_pre_ping=True,
+    # Build a fresh server-level URL without a database component.
+    # Using URL.set() here can retain unexpected URL state from a custom
+    # LAB_DATABASE_URL; constructing it explicitly guarantees no schema is
+    # selected during the CREATE DATABASE connection.
+    server_url = URL.create(
+        drivername=database_url.drivername,
+        username=database_url.username,
+        password=database_url.password,
+        host=database_url.host,
+        port=database_url.port,
+        query={
+            key: value
+            for key, value in database_url.query.items()
+            if key.lower() != "database"
+        },
     )
+    server_engine = create_engine(server_url, pool_pre_ping=True)
     database_name = database_url.database
     if not database_name:
         server_engine.dispose()
