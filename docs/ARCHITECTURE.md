@@ -147,6 +147,8 @@ Do not label generated text as hidden chain-of-thought. Call it model output, ex
 
 ## 10. Persistence and reproducibility
 
+The current application uses SQLAlchemy with MySQL/PyMySQL as the default local database backend. Host, port, database, username, and password are configurable through `LAB_DATABASE_*`; an optional full SQLAlchemy URL can override them. SQLite remains available for isolated tests and development. The configured database must exist before startup; Laboratory creates its own application tables.
+
 Persist:
 - Experiment definition and version.
 - Effective agent and world configuration snapshots.
