@@ -17,6 +17,9 @@ class OllamaProviderError(RuntimeError):
 class OllamaProvider:
     """Small, provider-focused client for Ollama's local HTTP API."""
 
+    provider_id = "ollama"
+    display_name = "Ollama"
+
     def __init__(
         self,
         base_url: str,
