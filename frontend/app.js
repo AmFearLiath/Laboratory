@@ -5,7 +5,8 @@ const pageMeta={
  projects:["Projects","Organize related experiments in research workspaces."],
  models:["Model Laboratory","See which local Ollama models are available."],
  playground:["Playground","Chat directly with a local model and test how it responds."],
- agents:["Agent Laboratory","Configure a goal and let agents act autonomously inside a bounded simulation."],\n simulations:["Simulation Management","Create, configure, edit and launch reusable simulation setups."],
+ agents:["Agent Laboratory","Configure a goal and let agents act autonomously inside a bounded simulation."],
+ simulations:["Simulation Management","Create, configure, edit and launch reusable simulation setups."],
  experiments:["Experiment Studio","Create an experiment and prepare a simulation run."],
  runs:["Run History","Review completed simulations and inspect their recorded events."]
 };
