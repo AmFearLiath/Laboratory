@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#11151b"><title>Laboratory — Agent Research Environment</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">L</span><div><strong>LABORATORY</strong><small>AI AGENT RESEARCH</small></div></div>
+    <div class="nav-label">WORKSPACE</div>
+    <button class="nav active" data-view="overview">◈ <span>Overview</span></button>
+    <button class="nav" data-view="models">◉ <span>Model Laboratory</span></button>
+    <button class="nav" data-view="experiments">⌘ <span>Experiments</span></button>
+    <button class="nav" data-view="agents">◎ <span>Agent Laboratory</span></button>
+    <button class="nav" data-view="runs">▤ <span>Run History</span></button>
+    <div class="sidebar-bottom"><span class="status-dot"></span> LOCAL ENVIRONMENT <small>Sandbox protected</small></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><span class="eyebrow">RESEARCH WORKSPACE</span><h1 id="page-title">Overview</h1></div><div class="top-actions"><span id="ollama-state" class="pill">Checking Ollama…</span><button class="icon-button" id="refresh">↻</button></div></header>
+    <section id="view" class="view"><div class="loading">Initializing Laboratory…</div></section>
+    <footer>LABORATORY <span>LOCAL-FIRST · CLOSED SIMULATION SANDBOX</span><span id="api-state">API CONNECTING</span></footer>
+  </main>
+  <script src="/static/app.js" defer></script>
+</body></html>
