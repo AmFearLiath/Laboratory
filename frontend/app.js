@@ -1,14 +1,14 @@
 const $=s=>document.querySelector(s);
 const state={view:"overview",models:[],projects:[],experiments:[],runs:[],chat:[],busy:false,chatError:"",editingSimulation:null,selectedSimulationId:null,selectedRunId:null,currentRun:null,agentCount:2,agentDrafts:[]};
 const pageMeta={
- overview:["Overview","Your research activity at a glance."],
+ overview:["Übersicht","Deine Simulationen und Agenten auf einen Blick."],
  projects:["Projects","Organize related experiments in research workspaces."],
  models:["Model Laboratory","See which local Ollama models are available."],
  playground:["Playground","Chat directly with a local model and test how it responds."],
- agents:["Agent Laboratory","Configure a goal and let agents act autonomously inside a bounded simulation."],
- simulations:["Simulation Management","Create, configure, edit and launch reusable simulation setups."],
+ agents:["Agenten","Stelle deine Agenten mit eigener Identität, Persönlichkeit, Modell und Aufgabe zusammen."],
+ simulations:["Simulationen","Erstelle Welten, lege Bedingungen fest und starte deine Simulationen."],
  experiments:["Experiment Studio","Create an experiment and prepare a simulation run."],
- runs:["Run History","Review completed simulations and inspect their recorded events."]
+ runs:["Beobachtung & Verlauf","Untersuche gespeicherte Simulationsläufe und ihre Ereignisse."]
 };
 async function api(path,options={}){const response=await fetch("/api"+path,{headers:{"Content-Type":"application/json"},...options});if(!response.ok){const body=await response.json().catch(()=>({detail:response.statusText}));throw new Error(body.detail||"Request failed");}return response.json();}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -21,9 +21,9 @@ function modelOptions(selected=""){return state.models.map(m=>`<option value="${
 function render(){
  const root=$("#view");
  if(state.view==="overview"){
-  root.innerHTML=`<div class="grid">${card("LOCAL MODELS",state.models.length,"Available in Ollama")}${card("PROJECTS",state.projects.length,"Research workspaces")}${card("SIMULATIONS",state.experiments.length,"Reusable simulation setups")}${card("SIMULATION RUNS",state.runs.length,"Completed executions")}
+  root.innerHTML=`<div class="grid">${card("OLLAMA-MODELLE",state.models.length,"Lokal verfügbar")}${card("AGENTEN",state.runs.reduce((n,r)=>n+Number(r.agent_count||0),0),"In bisherigen Läufen eingesetzt")}${card("SIMULATIONEN",state.experiments.length,"Gespeicherte Welten")}${card("SIMULATIONS-LÄUFE",state.runs.length,"Gespeicherte Durchläufe")}
   <div class="card span-7"><div class="section-head"><div><h2>Recent simulations</h2><p class="muted">Continue working where you left off.</p></div><button class="button" data-go="simulations">Open Simulation Management</button></div>${list(state.experiments.slice(0,5),"No experiments yet. Create one to prepare your first simulation.")}</div>
-  <div class="card span-5"><div class="section-head"><h2>Quick start</h2></div><div class="steps"><button class="step-link" data-go="projects"><span>1</span><div><strong>Create a project</strong><small>Group related research work.</small></div><b>→</b></button><button class="step-link" data-go="simulations"><span>2</span><div><strong>Create a simulation</strong><small>Configure the world and default run settings.</small></div><b>→</b></button><button class="step-link" data-go="runs"><span>3</span><div><strong>Run a simulation</strong><small>Let your agents take actions.</small></div><b>→</b></button></div></div>
+  <div class="card span-5"><div class="section-head"><h2>Quick start</h2></div><div class="steps"><button class="step-link" data-go="simulations"><span>1</span><div><strong>Create a simulation</strong><small>Define the world and its conditions.</small></div><b>→</b></button><button class="step-link" data-go="agents"><span>2</span><div><strong>Configure your agents</strong><small>Give every agent an identity, model and task.</small></div><b>→</b></button><button class="step-link" data-go="runs"><span>3</span><div><strong>Observe the simulation</strong><small>Inspect the agents and their actions.</small></div><b>→</b></button></div></div>
   <div class="card span-12 boundary"><div><strong>Protected simulation environment</strong><p class="muted">Agents can only perform validated actions inside the simulation. They have no access to your computer, files, shell, browser or arbitrary network tools.</p></div><span class="pill online">CLOSED SANDBOX</span></div></div>`;
  }
  if(state.view==="projects"){
@@ -157,6 +157,6 @@ document.addEventListener("submit",async e=>{
   if(form.id==="chat-form"){if(state.busy)return;const prompt=data.prompt.trim();if(!prompt)return;const model=$("#chat-model").value;if(!model){state.chatError="Please select an Ollama model first.";render();return;}state.chatError="";state.chat.push({role:"user",content:prompt});state.busy=true;render();const output=$("#chat-messages");if(output)output.insertAdjacentHTML("beforeend",'<div class="chat-message assistant-message pending"><span class="message-role">MODEL</span><div>Waiting for Ollama…</div></div>');try{const result=await api("/playground/chat",{method:"POST",body:JSON.stringify({model,messages:state.chat.map(m=>({role:m.role,content:m.content}))})});const answer=result?.message?.content;if(typeof answer!=="string"||!answer.trim())throw new Error("Ollama returned an empty response. Check the backend log for details.");state.chat.push({role:"assistant",content:answer});}catch(err){state.chatError=err.message||"The model request failed.";}finally{state.busy=false;render();}}
  }catch(err){const target=$("#form-error");if(target)target.textContent=err.message;else alert(err.message);}
 });
-document.addEventListener("change",e=>{if(e.target.id==="chat-model")state.chatModel=e.target.value;if(e.target.id==="run-experiment"){state.selectedSimulationId=e.target.value;render();}if(e.target.id==="agent-count"){state.agentCount=Math.max(1,Math.min(20,Number(e.target.value)||1));render();}});
+document.addEventListener("change",e=>{if(e.target.id==="chat-model")state.chatModel=e.target.value;if(e.target.id==="run-experiment"){state.selectedSimulationId=e.target.value;render();}if(e.target.id==="agent-count"){const form=$("#run-form");if(form){const data=Object.fromEntries(new FormData(form));state.agentDrafts=Array.from({length:Math.max(1,Math.min(20,Number(data.agent_count)||1))},(_,i)=>({name:data["agent_name_"+i],model:data["agent_model_"+i],profile:data["agent_profile_"+i],task:data["agent_task_"+i],context:data["agent_context_"+i]}));}state.agentCount=Math.max(1,Math.min(20,Number(e.target.value)||1));render();}});
 document.addEventListener("keydown",e=>{if(e.target.matches('#chat-form textarea')&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.target.form.requestSubmit();}});
 setView("overview");refresh();
