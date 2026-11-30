@@ -1,67 +1,56 @@
 # Laboratory
 
-**A configurable local AI agent laboratory for experiments, sandbox worlds, and multi-agent simulations.**
+**A configurable local AI agent laboratory with a closed simulation sandbox and an editable low-poly 3D world.**
 
-Laboratory is designed to let users select local LLMs through Ollama, define agents, create or configure environments, run experiments, and observe autonomous decision-making and interactions.
+Laboratory is designed to let users connect local LLMs through Ollama, configure agent populations, build simulated worlds, define environmental conditions and rules, and observe autonomous agent behavior.
 
-The guiding principle is:
+> Agents live inside the simulation. They never receive host-system access or arbitrary system-action capabilities.
 
-> Everything that affects an experiment should be inspectable, configurable, reproducible, and independently adjustable.
+## Product direction
+
+- A graphical polygonal 3D world that users can build and configure.
+- Adjustable terrain, dimensions, biomes, water, objects, zones, resources, weather, time, and environmental conditions.
+- Configurable population: agent count, spawn locations, initial state, and optional population dynamics.
+- Configurable simulation rules: movement, perception, needs, resource use, communication, social behavior, and more.
+- Agents with independent models, roles, goals, autonomy, senses, memory, and capabilities.
+- Live observation, event history, replay, and experiment comparison.
+- Reproducible experiments with versioned configurations and random seeds.
+
+## Non-negotiable sandbox boundary
+
+Agents can only propose actions from a finite, explicitly defined simulation action catalog. Every action is schema-validated and checked by the simulation engine before it can change world state.
+
+No agent-facing shell, subprocess, filesystem, arbitrary code, browser, database, or arbitrary network interface exists. The 3D frontend visualizes authoritative backend state; it does not execute agent actions or own simulation rules.
+
+See [docs/SANDBOX_SECURITY.md](docs/SANDBOX_SECURITY.md).
 
 ## Current implementation
 
-The first backend vertical slice is in place:
+The initial backend foundation is in place:
 
 - FastAPI application with configurable local settings.
-- Ollama connectivity and version check.
-- Discovery of installed Ollama models.
+- Ollama connectivity and model discovery.
 - Non-streaming playground chat endpoint.
 - Provider adapter isolated from the rest of the application.
-- Mocked unit and API tests plus a GitHub Actions CI workflow.
+- Seven mocked tests and GitHub Actions CI.
 
-The agent runtime, multi-agent scheduler, environment simulation, configuration UI, and observation dashboard are planned next. The conceptual survival experiment under `examples/` is a configuration example, not yet executable by the runtime.
+The agent runtime, simulation engine, 3D world renderer/editor, and observation dashboard are planned, not yet implemented.
 
-## Core goals
+## Architecture and planning
 
-- Connect to a local Ollama instance and discover installed models.
-- Assign different models, roles, instructions, and runtime parameters to agents.
-- Support both task-oriented sandboxes and persistent simulation worlds.
-- Run single-agent and multi-agent experiments.
-- Configure agent autonomy, tools, permissions, memory, communication, and decision cycles.
-- Configure environment rules, resources, events, time, and consequences.
-- Observe actions, tool calls, messages, state changes, and model outputs.
-- Persist experiments and replay or compare their results.
-- Keep provider, agent, environment, runtime, and UI concerns modular.
-
-## Product principles
-
-1. **Configuration first:** behavior must be adjustable through explicit settings and profiles, not hard-coded experiment assumptions.
-2. **Reproducibility:** record model identifiers, parameters, prompts, environment configuration, seed, and runtime version with each run.
-3. **Observable behavior:** distinguish model output, selected action, tool execution, environment response, and resulting state transition.
-4. **Safe autonomy:** tools are allow-listed and permissioned; destructive and external actions require explicit policy.
-5. **Graceful hardware use:** scheduling, concurrency, model residency, and context limits must respect local hardware constraints.
-6. **Extensible environments:** experiments should be able to add new worlds and tools without changing the core runtime.
-7. **Human control:** users can pause, resume, step, stop, inspect, and intervene in a running experiment.
-
-## Planned architecture
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/CONFIGURATION.md](docs/CONFIGURATION.md), and [docs/ROADMAP.md](docs/ROADMAP.md).
+- [Architecture](docs/ARCHITECTURE.md)
+- [Configuration model](docs/CONFIGURATION.md)
+- [3D World and World Editor](docs/WORLD_EDITOR.md)
+- [Sandbox Security Contract](docs/SANDBOX_SECURITY.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Backend setup](backend/README.md)
 
 ## Initial technology direction
 
-- Python backend and agent runtime.
-- FastAPI for the local HTTP API.
-- Ollama HTTP API as the first model provider.
-- SQLite for local experiment and event persistence, with a repository abstraction for future database options.
-- WebSockets for live events.
-- Web UI as a separate client of the backend.
+- Python and FastAPI for the local backend and simulation engine.
+- Ollama as the first local model provider.
+- Three.js as the initial direction for the browser-based 3D renderer/editor.
+- SQLite for local experiment and event persistence.
+- WebSockets for live simulation events and snapshots.
 
-These are initial defaults, not permanent constraints. Provider, storage, and UI integrations should remain replaceable.
-
-## Safety boundary
-
-Experiments run with explicit tool permissions. Environment tools should operate on simulation state, not the host machine. Any future host integration must be separately enabled, scoped, logged, and protected by approval rules.
-
-## Development
-
-See [backend/README.md](backend/README.md) for local setup, API endpoints, and tests.
+These are replaceable implementation choices, not restrictions on the product vision.
