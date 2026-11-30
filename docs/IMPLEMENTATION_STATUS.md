@@ -2,42 +2,51 @@
 
 This page distinguishes working code from product direction.
 
+## Product direction
+
+Laboratory is being developed as an autonomous AI-agent life simulation. The primary workflow is:
+
+1. Create a simulation and configure its environment.
+2. Add any number of agents (within current API limits), each with an identity, profile, model assignment, individual task and optional background context.
+3. Start the simulation and observe the resulting world state and event history.
+
+This is not intended to be a classical research/experiment management suite.
+
 ## Implemented
 
 - FastAPI application and Ollama HTTP adapter.
 - Provider-neutral asynchronous model-provider contract and explicit trusted provider registry.
 - Provider discovery endpoint (`GET /api/providers`); Ollama is currently the only registered adapter.
-- Ollama status, model discovery, and non-streaming playground chat.
-- Dark browser dashboard served locally by FastAPI, with grouped navigation and beginner-oriented workflows.\n- Dedicated multi-turn Playground with model selection and chat history for the current page session.\n- Guided project and experiment creation, optional collapsed world settings, and a guided simulation-run form.
-- Simulation Management UI with a reusable simulation library and create/edit workflows.
-- Saved simulation defaults for environment type, world dimensions, starting resources, default agent count, default turn count, goal, and preferred Ollama model.
-- Experiment update API (`PUT /api/experiments/{id}`) that preserves original creation time and leaves existing run records unchanged.\n- Persistent Run History inspection: open any saved run to view its world snapshot, agent positions/status/energy/inventory, remaining resources, and event timeline (important events or full event log).
+- Ollama status, model discovery, and non-streaming Playground chat (kept as a secondary development utility).
+- Dark browser dashboard with simulation-first navigation.
+- Reusable simulation definitions with create/edit workflows and configurable 2D grid-world dimensions and resources.
+- Individual agent setup UI: name, Ollama model, profile/personality, task and optional context.
+- Per-agent model selection within Ollama and per-agent task/profile/context injection into the agent decision prompt.
+- Persistent run history inspection with world snapshots, agent positions/status/energy/inventory, remaining resources and event timeline.
 - SQLAlchemy persistence with MySQL/PyMySQL as the default backend.
-- Configurable MySQL host, port, database, username, password, and optional full connection URL.
-- SQLite support for isolated tests and optional development use.
-- Project, experiment, and completed-run persistence.
-- Sequential grid-world simulation with seeded initialization and a user-defined shared agent goal per run.
-- Agent spawn, local observation, energy, inventory, resource gathering, movement, rest, in-world messages, and wait.
-- Closed action catalog, strict JSON parsing, schema validation, boundary checks, and event records.
+- Configurable MySQL connection settings and SQLite support for isolated tests/development.
+- Sequential grid-world simulation with seeded initialization.
+- Agent spawn, local observation, energy, inventory, resource gathering, movement, rest, in-world messages and wait.
+- Closed action catalog, strict JSON parsing, schema validation, boundary checks and event records.
 - Run snapshots and event history.
 
-## Deliberately not implemented yet
+## Not implemented yet
 
-- Three.js 3D world renderer/editor.
-- Terrain generation, biome systems, weather, ecology, and advanced physics.
-- Persistent reusable agent profile editor and per-agent memory backends.
-- Multiple provider adapters beyond Ollama.
-- WebSocket streaming and live pause/resume/step controls.
-- Background run orchestration and persistent queued/running/paused/stopped lifecycle states; current runs still execute synchronously to completion.
-- Deterministic step-by-step replay controls, statistical analysis, experiment comparison, export/report generation.
-- Laboratory Assistant.
-- Declarative extension/module manager and import/export packs.
+- OpenAI/ChatGPT, Google Gemini and Anthropic Claude adapters and secure credential settings. The UI lists these as planned providers; they are not selectable or usable yet.
+- Persistent reusable agent profile library (current profile/personality is supplied per agent for each run).
+- Persistent isolated agent memories and learning across turns/runs.
+- Rich life-simulation systems such as needs, schedules, jobs, construction, crafting, economy, social relationships and emergent long-term goals.
+- Background execution and persistent queued/running/paused/stopped lifecycle states.
+- Live observation stream, pause/resume/step/speed controls.
+- 3D world renderer/editor, terrain generation, biomes, weather, ecology and advanced physics.
+- Deterministic replay controls, statistical analysis, export/report generation.
 
-## Known first-release constraints
+## Current limitations
 
-- Agent runs execute synchronously in the request and agents are scheduled sequentially. The Simulation Management editor saves reusable defaults, but run-time per-agent profiles/model assignment and live controls are not yet wired into execution.
-- Model requests can take time; the browser waits for the run response.
-- The initial world is a bounded 2D grid, not the final 3D world editor.
-- Agent configuration and a shared run goal are submitted as part of a run request.\n- The current UI provides a starter workflow; reusable agent profiles and detailed per-agent configuration are not implemented yet.
-- The simulation action catalog is intentionally small and cannot be extended by prompts or agent profiles.
+- The implemented environment is a bounded 2D grid with a small fixed action catalog: move, gather, rest, say and wait.
+- Runs still execute synchronously in the request; the browser waits until the run finishes.
+- The API currently supports up to 20 agents per run and 100 turns per run.
+- Each agent can use a different installed Ollama model, but all agents currently use the Ollama provider.
+- Profile, task and context are included in each decision prompt, but are not yet persisted as reusable agent records or retained as long-term memory.
+- The simulation engine remains authoritative. Model output is untrusted and can only request predefined, validated simulation actions. Agents have no host filesystem, shell, subprocess, browser, arbitrary network, database or arbitrary code execution access.
 - When the configured MySQL account has CREATE DATABASE permission, Laboratory creates the configured database automatically if it does not exist; application tables are created automatically.
