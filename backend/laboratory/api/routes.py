@@ -1,6 +1,6 @@
 """Initial HTTP routes for the Laboratory API."""
 
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
@@ -37,7 +37,7 @@ async def health() -> HealthResponse:
     tags=["providers"],
 )
 async def ollama_status(
-    provider: OllamaProvider = Depends(get_provider),
+    provider: Annotated[OllamaProvider, Depends(get_provider)],
 ) -> ProviderStatusResponse:
     """Check whether the configured Ollama endpoint responds."""
 
