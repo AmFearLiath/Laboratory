@@ -1,0 +1,168 @@
+"""Project, experiment, and bounded simulation endpoints."""
+from __future__ import annotations
+
+import json
+import uuid
+from datetime import datetime, timezone
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, ConfigDict, Field
+
+from laboratory.api.routes import get_provider
+from laboratory.providers.ollama import OllamaProvider, OllamaProviderError
+from laboratory.simulation import ActionProposal, WorldState, parse_proposal
+from laboratory.storage import decode_record, get_record, initialize_database, list_records, save_record
+
+router = APIRouter(prefix="/api")
+AgentProvider = Annotated[OllamaProvider, Depends(get_provider)]
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class ProjectInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=100)
+    description: str = Field(default="", max_length=2000)
+
+
+class ExperimentInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=100)
+    description: str = Field(default="", max_length=2000)
+    project_id: str | None = None
+    config: dict[str, Any] = Field(default_factory=dict)
+
+
+class RunInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    seed: int = Field(default=1, ge=0, le=2**31 - 1)
+    model: str = Field(min_length=1, max_length=200)
+    max_turns: int = Field(default=10, ge=1, le=100)
+    agents: list[dict[str, Any]] = Field(min_length=1, max_length=20)
+
+
+@router.on_event("startup")
+async def ensure_database() -> None:
+    initialize_database()
+
+
+@router.get("/projects", tags=["projects"])
+async def projects() -> list[dict[str, Any]]:
+    return [decode_record(x, ("config_json",)) for x in list_records("projects")]
+
+
+@router.post("/projects", status_code=201, tags=["projects"])
+async def create_project(body: ProjectInput) -> dict[str, Any]:
+    timestamp, record_id = now(), str(uuid.uuid4())
+    record = {"id": record_id, "name": body.name, "description": body.description,
+              "config_json": "{}", "created_at": timestamp, "updated_at": timestamp}
+    save_record("projects", record)
+    return decode_record(record, ("config_json",))
+
+
+@router.get("/experiments", tags=["experiments"])
+async def experiments() -> list[dict[str, Any]]:
+    return [decode_record(x, ("config_json",)) for x in list_records("experiments")]
+
+
+@router.post("/experiments", status_code=201, tags=["experiments"])
+async def create_experiment(body: ExperimentInput) -> dict[str, Any]:
+    if body.project_id and not get_record("projects", body.project_id):
+        raise HTTPException(404, "Project not found.")
+    timestamp, record_id = now(), str(uuid.uuid4())
+    config = body.config or {
+        "world": {"width": 12, "height": 12, "resources": [{"x": 2, "y": 2, "amount": 5}]},
+        "simulation": {"max_turns": 10},
+    }
+    record = {"id": record_id, "project_id": body.project_id, "name": body.name,
+              "description": body.description, "config_json": json.dumps(config),
+              "created_at": timestamp, "updated_at": timestamp}
+    save_record("experiments", record)
+    return decode_record(record, ("config_json",))
+
+
+@router.get("/experiments/{experiment_id}", tags=["experiments"])
+async def get_experiment(experiment_id: str) -> dict[str, Any]:
+    record = get_record("experiments", experiment_id)
+    if not record:
+        raise HTTPException(404, "Experiment not found.")
+    return decode_record(record, ("config_json",))
+
+
+@router.post("/experiments/{experiment_id}/runs", status_code=201, tags=["simulation"])
+async def start_run(experiment_id: str, body: RunInput, provider: AgentProvider) -> dict[str, Any]:
+    experiment = get_record("experiments", experiment_id)
+    if not experiment:
+        raise HTTPException(404, "Experiment not found.")
+    config = json.loads(experiment["config_json"])
+    world_config = config.get("world", {})
+    world = WorldState(world_config, body.seed)
+    for index, agent in enumerate(body.agents):
+        agent_id = str(agent.get("id") or f"agent-{index + 1}")
+        try:
+            world.add_agent(agent_id, str(agent.get("name") or agent_id),
+                            int(agent.get("x", index % world.width)),
+                            int(agent.get("y", index // world.width)))
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    run_id = str(uuid.uuid4())
+    system_prompt = (
+        "You are an inhabitant of a closed grid-world simulation. Choose exactly one "
+        "action from the supplied catalog. Return ONLY JSON with keys action and arguments. "
+        "Never request or describe external tools, code execution, files, shell, or network. "
+        "Those capabilities do not exist. Decide from the observation and your goal."
+    )
+    for turn in range(body.max_turns):
+        for agent_id, agent in list(world.agents.items()):
+            if agent["energy"] <= 0:
+                continue
+            observation = world.observe(agent_id)
+            goal = str(next((a.get("goal") for a in body.agents
+                             if str(a.get("id") or "") == agent_id), "Explore and gather resources."))
+            prompt = json.dumps({"goal": goal, "observation": observation}, ensure_ascii=False)
+            try:
+                response = await provider.chat(
+                    model=body.model,
+                    messages=[{"role": "system", "content": system_prompt},
+                              {"role": "user", "content": prompt}],
+                    options={"temperature": 0.2, "num_predict": 160},
+                )
+                content = response.get("message", {}).get("content", "")
+                proposal = parse_proposal(content)
+                world.emit("action_proposed", {"agent_id": agent_id,
+                                               "action": proposal.action,
+                                               "arguments": proposal.arguments})
+                world.apply(agent_id, proposal)
+            except OllamaProviderError as exc:
+                world.emit("agent_error", {"agent_id": agent_id, "error": str(exc)})
+                raise HTTPException(502, str(exc)) from exc
+            except ValueError as exc:
+                world.emit("agent_error", {"agent_id": agent_id, "error": str(exc)})
+                world.reject(agent_id, "invalid_output", str(exc))
+        world.advance()
+
+    timestamp = now()
+    record = {"id": run_id, "experiment_id": experiment_id, "status": "completed",
+              "seed": body.seed, "state_json": json.dumps(world.snapshot()),
+              "events_json": json.dumps(world.events), "created_at": timestamp,
+              "updated_at": timestamp}
+    save_record("runs", record)
+    return {"id": run_id, "experiment_id": experiment_id, "status": "completed",
+            "seed": body.seed, "state": world.snapshot(), "events": world.events}
+
+
+@router.get("/runs", tags=["simulation"])
+async def runs() -> list[dict[str, Any]]:
+    return [decode_record(x, ("state_json", "events_json")) for x in list_records("runs")]
+
+
+@router.get("/runs/{run_id}", tags=["simulation"])
+async def get_run(run_id: str) -> dict[str, Any]:
+    record = get_record("runs", run_id)
+    if not record:
+        raise HTTPException(404, "Run not found.")
+    return decode_record(record, ("state_json", "events_json"))
