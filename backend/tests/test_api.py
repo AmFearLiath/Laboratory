@@ -74,3 +74,32 @@ def test_playground_chat_endpoint() -> None:
     assert response.status_code == 200
     assert response.json()["message"]["content"] == "Test reply"
     assert response.json()["eval_count"] == 12
+
+
+def test_agent_run_accepts_and_records_user_goal() -> None:
+    with create_test_client() as client:
+        experiment = client.post(
+            "/api/experiments",
+            json={
+                "name": "Goal test",
+                "description": "",
+                "config": {"world": {"width": 4, "height": 4, "resources": []}},
+            },
+        )
+        assert experiment.status_code == 201
+        response = client.post(
+            f"/api/experiments/{experiment.json()['id']}/runs",
+            json={
+                "model": "example:latest",
+                "goal": "Explore the world carefully.",
+                "max_turns": 1,
+                "seed": 3,
+                "agents": [{"id": "agent-1", "name": "Ada", "x": 1, "y": 1}],
+            },
+        )
+
+    assert response.status_code == 201
+    events = response.json()["events"]
+    started = next(event for event in events if event["type"] == "run_started")
+    assert started["payload"]["goal"] == "Explore the world carefully."
+    assert started["payload"]["agent_count"] == 1
