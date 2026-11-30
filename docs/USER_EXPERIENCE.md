@@ -27,7 +27,7 @@ Future sections such as Simulation Environments, Analysis, Memory, Extensions an
 1. Create a project (optional).
 2. Create an experiment with a name and optional research question.
 3. Keep the starter world defaults or expand the optional world settings.
-4. Open Run History and start a simulation by selecting an experiment, model and agent count.
+4. Open Agent Laboratory, select an experiment and model, define an agent goal and start an autonomous run.
 5. Inspect the resulting world snapshot and event timeline.
 
 ### Model exploration
