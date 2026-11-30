@@ -70,6 +70,16 @@ function render(){
  }
  if(state.view==="runs"){
   root.innerHTML=`<div class="grid"><div class="card span-12"><div class="section-head"><div><h2>Start a simulation</h2><p class="muted">Choose an experiment and a model. You can begin with the suggested settings.</p></div><span class="step-badge">GUIDED SETUP</span></div>${state.experiments.length&&state.models.length?`<form id="run-form" class="run-setup"><label>1. Experiment<select id="run-experiment" class="field" name="experiment_id">${state.experiments.map(e=>`<option value="${e.id}" ${state.selectedSimulationId===e.id?"selected":""}>${esc(e.name)}</option>`).join("")}</select><small>The world and its resources come from this experiment.</small></label><label>2. Model<select id="run-model" class="field" name="model">${modelOptions(state.models[0]?.name)}</select><small>The model makes decisions for each agent.</small></label><label>3. Number of agents<select class="field" name="agent_count"><option value="1">1 agent</option><option value="2" selected>2 agents</option><option value="3">3 agents</option><option value="4">4 agents</option></select><small>Agents start at different positions in the world.</small></label><details class="advanced run-advanced"><summary>Advanced run settings</summary><div class="form-row"><label>Turns<input class="field" type="number" name="max_turns" min="1" max="100" value="10"></label><label>Random seed<input class="field" type="number" name="seed" min="0" value="1"></label></div></details><button class="button primary" id="start-run">▶ Start simulation</button></form><div id="run-result" class="run-result"></div>`:empty("Not ready to run yet",!state.experiments.length?"Create an experiment first.":"Install or select an Ollama model before starting a simulation.",!state.experiments.length?"Create an experiment":"Open Model Laboratory",!state.experiments.length?"experiments":"models")}</div><div class="card span-12"><div class="section-head"><div><h2>Previous runs</h2><p class="muted">Completed simulations are saved here.</p></div><span class="count">${state.runs.length}</span></div>${list(state.runs.map(r=>({name:r.id,description:`Experiment ${r.experiment_id} · seed ${r.seed} · ${r.status}`,created_at:r.created_at})),"No simulations have been run yet.")}</div></div>`;
+  const selected=state.experiments.find(item=>item.id===state.selectedSimulationId)||state.experiments[0];
+  const selectedConfig=selected?.config||{};
+  const selectedDefaults=selectedConfig.defaults||{};
+  const runForm=$("#run-form");
+  if(runForm&&selected){
+   runForm.elements.namedItem("model").value=selectedDefaults.model&&state.models.some(model=>model.name===selectedDefaults.model)?selectedDefaults.model:state.models[0]?.name||"";
+   runForm.elements.namedItem("goal").value=selectedDefaults.goal||"Explore the world, gather resources when possible, and preserve your energy.";
+   runForm.elements.namedItem("agent_count").value=String(Math.max(1,Math.min(20,Number(selectedDefaults.agent_count)||2)));
+   runForm.elements.namedItem("max_turns").value=String(Math.max(1,Math.min(100,Number(selectedConfig.simulation?.max_turns)||10)));
+  }
  }
 }
 function showRunResult(result){
@@ -112,6 +122,6 @@ document.addEventListener("submit",async e=>{
   if(form.id==="chat-form"){if(state.busy)return;const prompt=data.prompt.trim();if(!prompt)return;const model=$("#chat-model").value;if(!model){state.chatError="Please select an Ollama model first.";render();return;}state.chatError="";state.chat.push({role:"user",content:prompt});state.busy=true;render();const output=$("#chat-messages");if(output)output.insertAdjacentHTML("beforeend",'<div class="chat-message assistant-message pending"><span class="message-role">MODEL</span><div>Waiting for Ollama…</div></div>');try{const result=await api("/playground/chat",{method:"POST",body:JSON.stringify({model,messages:state.chat.map(m=>({role:m.role,content:m.content}))})});const answer=result?.message?.content;if(typeof answer!=="string"||!answer.trim())throw new Error("Ollama returned an empty response. Check the backend log for details.");state.chat.push({role:"assistant",content:answer});}catch(err){state.chatError=err.message||"The model request failed.";}finally{state.busy=false;render();}}
  }catch(err){const target=$("#form-error");if(target)target.textContent=err.message;else alert(err.message);}
 });
-document.addEventListener("change",e=>{if(e.target.id==="chat-model")state.chatModel=e.target.value;});
+document.addEventListener("change",e=>{if(e.target.id==="chat-model")state.chatModel=e.target.value;if(e.target.id==="run-experiment"){state.selectedSimulationId=e.target.value;render();}});
 document.addEventListener("keydown",e=>{if(e.target.matches('#chat-form textarea')&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.target.form.requestSubmit();}});
 setView("overview");refresh();
