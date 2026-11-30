@@ -44,3 +44,10 @@
 .provider-availability small{font-size:10px;line-height:1.5;color:var(--muted)}
 @media(max-width:900px){.agent-config-list{grid-template-columns:1fr}.provider-availability{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.provider-availability{grid-template-columns:1fr}.agent-config-head{align-items:flex-start;flex-direction:column}}
+
+
+/* Agent life-simulation inspection */
+.agent-memory-details{flex-basis:100%;margin-top:5px;padding-top:7px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
+.agent-memory-details summary{cursor:pointer;color:var(--accent);font-size:10px}
+.agent-memory-details>div{max-height:180px;overflow:auto;padding:7px 0}
+.agent-memory-details p{margin:5px 0;padding:7px;background:var(--panel2);border-radius:4px;overflow-wrap:anywhere;line-height:1.5}
