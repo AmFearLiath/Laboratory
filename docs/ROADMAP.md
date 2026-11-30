@@ -1,103 +1,84 @@
 # Roadmap
 
-The roadmap favors an end-to-end usable vertical slice before broad feature coverage. Laboratory is a closed AI-agent simulation sandbox with a configurable low-poly 3D world.
+The roadmap favors end-to-end usable vertical slices. The first release is a local Ollama-powered 2D simulation foundation. The long-term product remains a configurable, modular AI-agent research laboratory with multiple experiment environments and an optional 3D world editor.
 
 ## Phase 0 — Foundation
 
-- [x] Define product vision and design principles.
-- [x] Define modular architecture.
-- [x] Define configuration domains.
-- [x] Add an MIT license.
-- [x] Select initial Python tooling and dependency management.
-- [x] Add backend project skeleton and local developer instructions.
-- [ ] Add contribution guidance.
+- [x] Define product vision, modular architecture, and security boundary.
+- [x] Add MIT license, Python tooling, and GitHub Actions CI.
+- [x] Add backend skeleton and local setup documentation.
 
 ## Phase 1 — Local model laboratory
 
 - [x] FastAPI application and health endpoint.
-- [x] Ollama connection settings and connectivity check.
-- [x] Discover installed Ollama models.
-- [x] Non-streaming playground API endpoint.
-- [x] Mocked tests and GitHub Actions CI.
-- [ ] Rich model catalog, capability inspection, and parameter validation.
-- [ ] Model catalog and playground UI.
+- [x] Ollama connectivity and installed model discovery.
+- [x] Non-streaming playground endpoint and dashboard.
+- [ ] Model capability inspection, parameter validation, and richer comparison.
 
-## Phase 2 — Simulation core and immutable sandbox boundary
+## Phase 2 — First simulation vertical slice
 
-- [ ] Define versioned world, agent, action, observation, and experiment schemas.
-- [ ] Implement simulation-only action catalog.
-- [ ] Implement strict action parser and schema validation.
-- [ ] Implement environment preconditions, range, cost, cooldown, and rule validation.
-- [ ] Ensure rejected actions cannot mutate world state.
-- [ ] Add security tests proving there is no agent-facing host API.
-- [ ] Implement authoritative world state, discrete ticks, and deterministic seeded initialization.
-- [ ] Implement append-only simulation event records.
+- [x] Closed simulation action catalog.
+- [x] Strict JSON action parser and validation.
+- [x] Rejected actions do not mutate world state.
+- [x] Authoritative bounded grid state and seeded initialization.
+- [x] Sequential agent decision cycle using Ollama.
+- [x] Event history and run snapshots.
+- [x] SQLite persistence for projects, experiments, and runs.
+- [x] Basic dashboard for experiments, runs, and grid visualization.
+- [ ] Versioned public schemas and configuration migrations.
+- [ ] Run cancellation, pause/resume, and background worker orchestration.
 
-Acceptance: a model can propose only known simulation actions; all state changes pass through the simulation engine; no agent has host-system capabilities.
+Acceptance: a local Ollama model controls one or more simulated inhabitants, and every world mutation passes through the finite validated simulation action catalog.
 
-## Phase 3 — Configurable 3D world and editor
+## Phase 3 — Agent Laboratory
 
-- [ ] Create frontend application shell and 3D renderer (Three.js initial direction).
-- [ ] Low-poly terrain and object rendering.
-- [ ] World dimensions, terrain generation, height, biomes, and water configuration.
-- [ ] Object palette, placement, transforms, and reusable presets.
-- [ ] Zones, spawn points, and world boundaries.
-- [ ] Day/night, weather, time, resource, and hazard configuration.
-- [ ] World validation, save/clone/version, and deterministic seeds.
-- [ ] Edit Mode / Simulation Mode separation.
+- [ ] Reusable versioned agent profiles and profile editor.
+- [ ] Roles, duties, tasks, goals, autonomy, senses, and per-agent model assignment.
+- [ ] Optional working, episodic, semantic, procedural, and shared memory.
+- [ ] Needs, relationships, communication policies, and richer inventories.
+- [ ] Per-agent action permissions and bounded quotas.
 
-Acceptance: user can build and save a simple world visually, configure its rules, and preview it before any agent is started.
+## Phase 4 — Simulation environments
 
-## Phase 4 — Agent profiles and single-agent simulation
+- [ ] Pluggable environment contract with strict typed interfaces.
+- [ ] Terrain, zones, objects, resources, weather, and environment rules.
+- [ ] Additional non-spatial and abstract test environments.
+- [ ] World templates, generators, and scenario presets.
+- [ ] Reproducible configuration snapshots and migrations.
 
-- [ ] Versioned agent profile schema and editor.
-- [ ] Provider-neutral model assignment.
-- [ ] Instructions, goals, autonomy, senses, needs, memory, and limits.
-- [ ] Agent spawn placement and initial state.
-- [ ] Observation generation from world state and configured senses.
-- [ ] Structured action proposal and simulation validation.
-- [ ] Single-agent decision loop and visible event history.
+## Phase 5 — 3D World Editor
 
-Acceptance: one agent inhabits the 3D world, perceives only what its configured sensors allow, and can affect the world only through approved simulation actions.
+- [ ] Three.js renderer with primitive-first low-poly geometry.
+- [ ] Terrain generation, height, biomes, water, and world dimensions.
+- [ ] Object palette, placement, transforms, zones, and spawn points.
+- [ ] Day/night, weather, hazards, and simulation overlays.
+- [ ] Optional static asset packs with primitive fallbacks.
+- [ ] Separate edit and simulation modes.
 
-## Phase 5 — Population and multi-agent world
+Acceptance: a user can build and save a simple 3D world, configure its rules, and preview it before agents are started.
 
-- [ ] Configurable initial/minimum/maximum population.
-- [ ] Per-agent model and configuration assignment.
-- [ ] Sequential scheduler and turn management.
-- [ ] Direct and broadcast communication.
-- [ ] Needs, resources, movement, object interaction, and social systems.
-- [ ] Optional population dynamics and relationship systems.
-- [ ] Pause, resume, single-step, speed control, and stop conditions.
+## Phase 6 — Observation and evaluation
 
-Acceptance: multiple agents inhabit the same world and interact through observable, validated simulation rules.
+- [ ] Live event timeline and WebSocket updates.
+- [ ] Agent inspector for state, needs, memory, goals, and actions.
+- [ ] Metrics, custom evaluation rules, and experiment reports.
+- [ ] Save/restore, deterministic replay, and run comparison.
+- [ ] Resource estimates, workload budgets, and model queue management.
 
-## Phase 6 — Observation, persistence, and evaluation
+## Phase 7 — Laboratory Assistant and modularity
 
-- [ ] Live event timeline over WebSockets.
-- [ ] Agent inspector: state, needs, memories, goals, and recent actions.
-- [ ] World overlays for resources, navigation, perception, and rule effects.
-- [ ] Simulation metrics and custom evaluation rules.
-- [ ] Save/restore world state and replay recorded events.
-- [ ] Run comparison and export experiment results.
-- [ ] Resource and model workload estimation.
+- [ ] User-invoked configuration and advisory assistant.
+- [ ] Typed application services for inspect, validate, draft, and report.
+- [ ] Module registry, compatibility checks, and declarative data packs.
+- [ ] Import/export, extension version pinning, and migrations.
 
-Acceptance: user can observe, replay, and compare experiments and explain outcomes from recorded events.
+## Phase 8 — Advanced experiments
 
-## Phase 7 — Advanced experiments
-
-- [ ] Additional environment systems and scenario presets.
-- [ ] Advanced scheduler and bounded concurrency.
-- [ ] Model residency and queue-aware scheduling for constrained hardware.
-- [ ] A/B testing, repeat runs, seed batches, and statistical summaries.
+- [ ] A/B testing, repeated seed batches, and statistical summaries.
+- [ ] Bounded concurrency and model residency scheduling.
 - [ ] Advanced social, economy, ecology, survival, and civilization experiments.
 - [ ] Optional learning integrations kept separate from memory-based adaptation.
 
-## Definition of done for features
+## Definition of done
 
-- Configuration is validated and persisted.
-- Defaults and limitations are documented.
-- Relevant events are observable.
-- Unit and integration tests cover normal and failure paths.
-- Sandbox boundary and resource limits are enforced.
-- Existing experiment files remain loadable or have a documented migration.
+Every feature needs validated configuration, documented defaults and limitations, observable events, tests for normal and failure paths, enforced resource limits, and preservation or migration of existing experiment data.
