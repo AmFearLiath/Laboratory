@@ -14,12 +14,12 @@ Application settings are read from a local `.env` file or environment variables 
 | `LAB_OLLAMA_TIMEOUT_SECONDS` | `600` | Provider request timeout |
 | `LAB_DATABASE_HOST` | `127.0.0.1` | MySQL host |
 | `LAB_DATABASE_PORT` | `3307` | MySQL port (XAMPP default for this setup) |
-| `LAB_DATABASE_NAME` | `laboratory` | Existing database name |
+| `LAB_DATABASE_NAME` | `laboratory` | Database name; created automatically if missing and permitted |
 | `LAB_DATABASE_USER` | `root` | Database user |
 | `LAB_DATABASE_PASSWORD` | empty | Database password |
 | `LAB_DATABASE_URL` | unset | Optional full SQLAlchemy URL; overrides individual DB fields |
 
-The configured MySQL database must exist before first startup. Laboratory creates its own application tables; it does not create databases or users and does not require administrative privileges. The default dialect is MySQL via PyMySQL. SQLite remains selectable for isolated tests or local development by setting `LAB_DATABASE_URL=sqlite:///./laboratory.db`.
+At startup Laboratory first attempts to connect to the configured database. If it does not exist (MySQL error 1049), Laboratory connects to the MySQL server without selecting a database and runs `CREATE DATABASE IF NOT EXISTS` using `utf8mb4_unicode_ci`. This requires the configured user to have the MySQL `CREATE` privilege. If that privilege is missing, startup reports that the database must be created manually or the privilege granted. Existing databases do not require `CREATE`; ordinary connection and table-creation privileges are sufficient. Laboratory does not create or modify MySQL users or grant privileges. Application tables are created automatically after the database is available. The default dialect is MySQL via PyMySQL. SQLite remains selectable for isolated tests or local development by setting `LAB_DATABASE_URL=sqlite:///./laboratory.db`.
 
 ## 1. Experiment
 
