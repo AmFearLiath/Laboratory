@@ -2,8 +2,9 @@
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from laboratory import __version__
 from laboratory.api.schemas import (
     HealthResponse,
     ModelInfo,
@@ -12,7 +13,6 @@ from laboratory.api.schemas import (
     PlaygroundChatResponse,
     ProviderStatusResponse,
 )
-from laboratory import __version__
 from laboratory.providers.ollama import OllamaProvider, OllamaProviderError
 
 router = APIRouter(prefix="/api")
@@ -36,10 +36,11 @@ async def health() -> HealthResponse:
     response_model=ProviderStatusResponse,
     tags=["providers"],
 )
-async def ollama_status(request: Request) -> ProviderStatusResponse:
+async def ollama_status(
+    provider: OllamaProvider = Depends(get_provider),
+) -> ProviderStatusResponse:
     """Check whether the configured Ollama endpoint responds."""
 
-    provider = get_provider(request)
     try:
         version_payload = await provider.version()
         return ProviderStatusResponse(
@@ -60,10 +61,11 @@ async def ollama_status(request: Request) -> ProviderStatusResponse:
     response_model=ModelsResponse,
     tags=["providers"],
 )
-async def ollama_models(request: Request) -> ModelsResponse:
+async def ollama_models(
+    provider: OllamaProvider = Depends(get_provider),
+) -> ModelsResponse:
     """List locally installed Ollama models."""
 
-    provider = get_provider(request)
     try:
         raw_models = await provider.list_models()
         models = [ModelInfo.model_validate(item) for item in raw_models]
@@ -82,11 +84,10 @@ async def ollama_models(request: Request) -> ModelsResponse:
 )
 async def playground_chat(
     body: PlaygroundChatRequest,
-    request: Request,
+    provider: OllamaProvider = Depends(get_provider),
 ) -> PlaygroundChatResponse:
     """Send a single chat request to the selected local Ollama model."""
 
-    provider = get_provider(request)
     messages = [message.model_dump() for message in body.messages]
 
     try:
