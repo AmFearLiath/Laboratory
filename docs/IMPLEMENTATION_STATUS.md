@@ -11,7 +11,7 @@ This page distinguishes working code from product direction.
 - Dark browser dashboard served locally by FastAPI, with grouped navigation and beginner-oriented workflows.\n- Dedicated multi-turn Playground with model selection and chat history for the current page session.\n- Guided project and experiment creation, optional collapsed world settings, and a guided simulation-run form.
 - Simulation Management UI with a reusable simulation library and create/edit workflows.
 - Saved simulation defaults for environment type, world dimensions, starting resources, default agent count, default turn count, goal, and preferred Ollama model.
-- Experiment update API (`PUT /api/experiments/{id}`) that preserves original creation time and leaves existing run records unchanged.\n- Run result view with world snapshot and recorded event timeline.
+- Experiment update API (`PUT /api/experiments/{id}`) that preserves original creation time and leaves existing run records unchanged.\n- Persistent Run History inspection: open any saved run to view its world snapshot, agent positions/status/energy/inventory, remaining resources, and event timeline (important events or full event log).
 - SQLAlchemy persistence with MySQL/PyMySQL as the default backend.
 - Configurable MySQL host, port, database, username, password, and optional full connection URL.
 - SQLite support for isolated tests and optional development use.
@@ -29,7 +29,7 @@ This page distinguishes working code from product direction.
 - Multiple provider adapters beyond Ollama.
 - WebSocket streaming and live pause/resume/step controls.
 - Background run orchestration and persistent queued/running/paused/stopped lifecycle states; current runs still execute synchronously to completion.
-- Run replay UI, statistical analysis, experiment comparison, export/report generation.
+- Deterministic step-by-step replay controls, statistical analysis, experiment comparison, export/report generation.
 - Laboratory Assistant.
 - Declarative extension/module manager and import/export packs.
 
