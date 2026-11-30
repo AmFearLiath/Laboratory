@@ -23,7 +23,7 @@ The roadmap favors end-to-end usable vertical slices. The first release is a loc
 - [x] Authoritative bounded grid state and seeded initialization.
 - [x] Sequential agent decision cycle using Ollama.
 - [x] Event history and run snapshots.
-- [x] SQLite persistence for projects, experiments, and runs.
+- [x] Configurable SQLAlchemy persistence with MySQL/PyMySQL as the default and SQLite for isolated tests.
 - [x] Basic dashboard for experiments, runs, and grid visualization.
 - [ ] Versioned public schemas and configuration migrations.
 - [ ] Run cancellation, pause/resume, and background worker orchestration.
