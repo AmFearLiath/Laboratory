@@ -31,7 +31,7 @@ class FakeOllamaProvider:
 
 def create_test_client() -> TestClient:
     app = create_app()
-    app.dependency_overrides[get_provider] = lambda request: FakeOllamaProvider()
+    app.dependency_overrides[get_provider] = lambda: FakeOllamaProvider()
     return TestClient(app)
 
 
