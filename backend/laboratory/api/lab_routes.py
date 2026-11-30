@@ -142,17 +142,25 @@ async def start_run(experiment_id: str, body: RunInput, provider: AgentProvider)
             if agent["energy"] <= 0:
                 continue
             observation = world.observe(agent_id)
-            goal = body.goal
-            prompt = json.dumps({"goal": goal, "observation": observation}, ensure_ascii=False)
+            agent_config = next((item for item in body.agents if str(item.get("id") or "") == agent_id), {})
+            goal = str(agent_config.get("task") or body.goal).strip()[:1000]
+            profile = str(agent_config.get("profile") or "Independent inhabitant").strip()[:500]
+            context = str(agent_config.get("context") or "").strip()[:2000]
+            agent_model = str(agent_config.get("model") or body.model).strip()[:200]
+            agent_system_prompt = system_prompt + f" Your identity/profile: {profile}. Stay consistent with this identity."
+            prompt = json.dumps({"name": agent.get("name"), "task": goal, "context": context,
+                                 "observation": observation}, ensure_ascii=False)
             try:
                 response = await provider.chat(
-                    model=body.model,
-                    messages=[{"role": "system", "content": system_prompt},
+                    model=agent_model,
+                    messages=[{"role": "system", "content": agent_system_prompt},
                               {"role": "user", "content": prompt}],
                     options={"temperature": 0.2, "num_predict": 160},
                 )
                 content = response.get("message", {}).get("content", "")
                 proposal = parse_proposal(content)
+                world.emit("agent_decision_context", {"agent_id": agent_id, "profile": profile,
+                                                       "task": goal, "model": agent_model})
                 world.emit("action_proposed", {"agent_id": agent_id,
                                                "action": proposal.action,
                                                "arguments": proposal.arguments})
