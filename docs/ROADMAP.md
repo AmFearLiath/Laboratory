@@ -7,28 +7,32 @@ The roadmap favors an end-to-end usable vertical slice before broad feature cove
 - [x] Define product vision and design principles.
 - [x] Define modular architecture.
 - [x] Define configuration domains.
-- [ ] Add license and contribution guidance.
-- [ ] Select and pin initial Python tooling.
-- [ ] Add backend/frontend project skeleton and local developer instructions.
+- [x] Add an MIT license.
+- [x] Select initial Python tooling and dependency management.
+- [x] Add the backend project skeleton and local developer instructions.
+- [ ] Add contribution guidance.
 
 ## Phase 1 — Local model laboratory
 
-- [ ] FastAPI application and health endpoint.
-- [ ] Ollama connection settings (URL configurable; localhost default).
-- [ ] Discover installed models and inspect model metadata where available.
-- [ ] Model capability reporting and connection diagnostics.
-- [ ] Validate configurable generation parameters.
-- [ ] Basic model playground to test prompts and responses.
-- [ ] Store connection settings without storing secrets in logs.
+- [x] FastAPI application and health endpoint.
+- [x] Ollama connection settings (URL configurable; localhost default).
+- [x] Discover installed models through Ollama.
+- [ ] Inspect and display model metadata in a richer model catalog.
+- [x] Basic connection diagnostics and Ollama version check.
+- [ ] Report model capabilities, including tool-calling support where detectable.
+- [ ] Validate configurable generation parameters against provider/model capabilities.
+- [x] Playground API endpoint for non-streaming prompt tests.
+- [ ] Model catalog and playground UI.
+- [x] Keep local connection settings in environment-based configuration; do not log secrets.
 
-Acceptance: user can connect to local Ollama, see installed models, select one, and run a test prompt.
+Acceptance: user can connect to local Ollama, see installed models, select one in the UI, and run a test prompt. The API foundation is implemented; the browser UI and richer capability inspection remain open.
 
 ## Phase 2 — Agent profiles and single-agent sandbox
 
 - [ ] Versioned agent profile schema.
 - [ ] Agent creator/editor.
 - [ ] Provider-neutral model assignment.
-- [ ] Configurable instruction, goals, autonomy, limits, and memory policy.
+- [ ] Configurable instruction, goals, personality, autonomy, limits, and memory policy.
 - [ ] Tool registry and JSON-schema validation.
 - [ ] Permission policy engine.
 - [ ] Minimal deterministic task sandbox with inspect and safe state-change actions.
