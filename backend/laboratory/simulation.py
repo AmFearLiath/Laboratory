@@ -21,7 +21,7 @@ class ActionProposal(BaseModel):
 
 ACTION_CATALOG = {
     "move": "Move one cell in a cardinal direction.",
-    "gather": "Collect a resource from the current cell.",
+
     "rest": "Recover energy at the current position.",
     "eat": "Consume one food item from your food inventory to reduce hunger.",
     "gather": "Collect the resource at your current location. Food can be eaten; materials cannot.", 
