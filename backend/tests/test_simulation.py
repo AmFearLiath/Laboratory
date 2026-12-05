@@ -99,3 +99,31 @@ def test_say_requires_nearby_recipient_to_create_relationship() -> None:
     assert result["accepted"] is True
     assert result["result"]["recipients"] == []
     assert world.relationships["a1"] == {}
+
+
+def test_materials_cannot_be_consumed_as_food() -> None:
+    world = WorldState({
+        "width": 4,
+        "height": 4,
+        "resources": [{"x": 1, "y": 1, "amount": 2, "type": "material"}],
+    }, 7)
+    world.add_agent("a1", "Ada", 1, 1)
+    gathered = world.apply("a1", ActionProposal(action="gather"))
+    assert gathered["accepted"] is True
+    assert world.agents["a1"]["inventory"] == 1
+    assert world.agents["a1"]["material_inventory"] == 1
+    assert world.agents["a1"]["food_inventory"] == 0
+
+    eaten = world.apply("a1", ActionProposal(action="eat"))
+    assert eaten["accepted"] is False
+    assert world.agents["a1"]["inventory"] == 1
+    assert world.agents["a1"]["hunger"] == 0
+
+
+def test_gathered_food_is_added_to_food_inventory() -> None:
+    world = make_world()
+    result = world.apply("a1", ActionProposal(action="gather"))
+    assert result["accepted"] is True
+    assert world.agents["a1"]["food_inventory"] == 1
+    assert world.observe("a1")["cell"]["resource_type"] == "food"
+    assert world.snapshot()["resources"][0]["type"] == "food"
