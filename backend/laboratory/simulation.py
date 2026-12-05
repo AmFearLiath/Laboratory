@@ -47,7 +47,7 @@ class WorldState:
         self.agents: dict[str, dict[str, Any]] = {}
         self.memories: dict[str, list[dict[str, Any]]] = {}
         self.relationships: dict[str, dict[str, dict[str, int]]] = {}
-        self.events: list[dict[str, Any]] =
+        self.events: list[dict[str, Any]] = []
 
     def in_bounds(self, x: int, y: int) -> bool:
         return 0 <= x < self.width and 0 <= y < self.height
