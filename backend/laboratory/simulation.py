@@ -23,7 +23,8 @@ ACTION_CATALOG = {
     "move": "Move one cell in a cardinal direction.",
     "gather": "Collect a resource from the current cell.",
     "rest": "Recover energy at the current position.",
-    "eat": "Consume one item from your inventory to reduce hunger.",
+    "eat": "Consume one food item from your food inventory to reduce hunger.",
+    "gather": "Collect the resource at your current location. Food can be eaten; materials cannot.", 
     "say": "Send a short in-world message to nearby agents.",
     "wait": "Do nothing for this turn.",
 }
@@ -39,11 +40,15 @@ class WorldState:
         self.rng = random.Random(seed)
         self.tick = 0
         self.resources: dict[str, int] = {}
+        self.resource_types: dict[str, str] = {}
         for item in config.get("resources", []):
             x = int(item.get("x", 0))
             y = int(item.get("y", 0))
             if self.in_bounds(x, y):
-                self.resources[f"{x},{y}"] = max(0, min(int(item.get("amount", 1)), 999))
+                key = f"{x},{y}"
+                self.resources[key] = max(0, min(int(item.get("amount", 1)), 999))
+                resource_type = str(item.get("type", "food")).strip().lower()
+                self.resource_types[key] = resource_type if resource_type in {"food", "material"} else "material"
         self.agents: dict[str, dict[str, Any]] = {}
         self.memories: dict[str, list[dict[str, Any]]] = {}
         self.relationships: dict[str, dict[str, dict[str, int]]] = {}
@@ -67,7 +72,9 @@ class WorldState:
             raise ValueError("Agent id already exists.")
         self.agents[agent_id] = {
             "id": agent_id, "name": name[:60], "x": x, "y": y,
-            "energy": 100, "hunger": 0, "social": 50, "inventory": 0, "status": "active",
+            "energy": 100, "hunger": 0, "social": 50,
+            "inventory": 0, "food_inventory": 0, "material_inventory": 0,
+            "status": "active",
         }
         self.memories[agent_id] = []
         self.relationships[agent_id] = {}
@@ -84,7 +91,8 @@ class WorldState:
             "needs": {"energy": agent["energy"], "hunger": agent["hunger"], "social": agent["social"]},
             "private_memories": list(self.memories.get(agent_id, [])[-12:]),
             "relationships": self.relationships.get(agent_id, {}),
-            "cell": {"resource_amount": self.resources.get(key, 0)},
+            "cell": {"resource_amount": self.resources.get(key, 0),
+                     "resource_type": self.resource_types.get(key, "food") if self.resources.get(key, 0) > 0 else None},
             "nearby_agents": [
                 {"id": other["id"], "name": other["name"], "x": other["x"], "y": other["y"]}
                 for other in self.agents.values()
@@ -121,7 +129,11 @@ class WorldState:
                 return self.reject(agent_id, name, "No resource is available here.")
             self.resources[key] = amount - 1
             agent["inventory"] += 1
-            result = {"inventory": agent["inventory"], "remaining": amount - 1}
+            resource_type = self.resource_types.get(key, "food")
+            inventory_key = "food_inventory" if resource_type == "food" else "material_inventory"
+            agent[inventory_key] += 1
+            result = {"inventory": agent["inventory"], inventory_key: agent[inventory_key],
+                      "resource_type": resource_type, "remaining": amount - 1}
         elif name == "rest":
             if args:
                 return self.reject(agent_id, name, "Rest accepts no arguments.")
@@ -130,11 +142,13 @@ class WorldState:
         elif name == "eat":
             if args:
                 return self.reject(agent_id, name, "Eat accepts no arguments.")
-            if agent["inventory"] <= 0:
-                return self.reject(agent_id, name, "There is nothing in your inventory to eat.")
+            if agent["food_inventory"] <= 0:
+                return self.reject(agent_id, name, "There is no food in your inventory.")
+            agent["food_inventory"] -= 1
             agent["inventory"] -= 1
             agent["hunger"] = max(0, agent["hunger"] - 35)
-            result = {"inventory": agent["inventory"], "hunger": agent["hunger"]}
+            result = {"inventory": agent["inventory"], "food_inventory": agent["food_inventory"],
+                      "hunger": agent["hunger"]}
         elif name == "say":
             if set(args) != {"message"} or not isinstance(args["message"], str):
                 return self.reject(agent_id, name, "Expected a message string.")
@@ -195,7 +209,8 @@ class WorldState:
         """Return JSON-safe state for persistence and rendering."""
         return {
             "width": self.width, "height": self.height, "tick": self.tick,
-            "resources": [{"x": int(k.split(",")[0]), "y": int(k.split(",")[1]), "amount": v}
+            "resources": [{"x": int(k.split(",")[0]), "y": int(k.split(",")[1]), "amount": v,
+                           "type": self.resource_types.get(k, "food")}
                           for k, v in self.resources.items()],
             "agents": [dict(agent) for agent in self.agents.values()],
             "agent_memories": {agent_id: list(entries) for agent_id, entries in self.memories.items()},
