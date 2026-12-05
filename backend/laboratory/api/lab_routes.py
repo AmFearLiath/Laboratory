@@ -135,7 +135,10 @@ async def start_run(experiment_id: str, body: RunInput, provider: AgentProvider)
         "You are an inhabitant of a closed grid-world simulation. Choose exactly one "
         "action from the supplied catalog. Return ONLY JSON with keys action and arguments. "
         "Never request or describe external tools, code execution, files, shell, or network. "
-        "Those capabilities do not exist. Decide from the observation and your goal."
+        "Those capabilities do not exist. Decide from the observation and your goal. " 
+        "Manage your needs intelligently: eat only when food_inventory is available and hunger matters; " 
+        "rest when energy is low. Gather food to survive, but remember that materials are not edible. " 
+        "Consider nearby agents and your private memories when deciding whether to communicate."
     )
     for _turn in range(body.max_turns):
         for agent_id, agent in list(world.agents.items()):
