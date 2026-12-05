@@ -22,14 +22,14 @@ This is not intended to be a classical research/experiment management suite.
 - Reusable simulation definitions with create/edit workflows and configurable 2D grid-world dimensions and resources.
 - Individual agent setup UI: name, Ollama model, profile/personality, task and optional context.
 - Per-agent model selection within Ollama and per-agent task/profile/context injection into the agent decision prompt.
-- Persistent run history inspection with world snapshots, agent positions/status/energy/inventory, remaining resources and event timeline.
+- Persistent run history inspection with world snapshots, agent positions/status/needs/typed inventory, remaining resources and event timeline.
 - SQLAlchemy persistence with MySQL/PyMySQL as the default backend.
 - Configurable MySQL connection settings and SQLite support for isolated tests/development.
 - Sequential grid-world simulation with seeded initialization.
-- Agent needs: energy, hunger and social pressure change as simulation ticks advance; agents can rest and consume collected inventory to reduce hunger.
+- Agent needs: energy, hunger and social pressure change as simulation ticks advance; agents can rest and consume collected food to reduce hunger. Food and materials are tracked separately; materials cannot be eaten.
 - Individual bounded private memory namespaces: agents recall their own experiences and conversations, with a rolling limit of 40 entries per agent.
 - In-world communication reaches nearby agents, is recorded in each participant's own memory and creates familiarity relationship values.
-- Agent spawn, local observation, inventory, resource gathering, movement, rest, eating, communication and wait.
+- Agent spawn, local observation, inventory, typed resource gathering (food/material), movement, rest, eating, communication and wait.
 - Closed action catalog, strict JSON parsing, schema validation, boundary checks and event records.
 - Run snapshots and event history.
 
@@ -46,7 +46,7 @@ This is not intended to be a classical research/experiment management suite.
 
 ## Current limitations
 
-- The implemented environment is a bounded 2D grid with a small fixed action catalog: move, gather, rest, say and wait.
+- The implemented environment is a bounded 2D grid with a small fixed action catalog: move, gather, rest, eat, say and wait.
 - Runs still execute synchronously in the request; the browser waits until the run finishes.
 - The API currently supports up to 20 agents per run and 100 turns per run.
 - Each agent can use a different installed Ollama model, but all agents currently use the Ollama provider.
