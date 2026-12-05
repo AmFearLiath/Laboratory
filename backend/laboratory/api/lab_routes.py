@@ -70,7 +70,7 @@ async def create_experiment(body: ExperimentInput) -> dict[str, Any]:
         raise HTTPException(404, "Project not found.")
     timestamp, record_id = now(), str(uuid.uuid4())
     config = body.config or {
-        "world": {"width": 12, "height": 12, "resources": [{"x": 2, "y": 2, "amount": 5}]},
+        "world": {"width": 12, "height": 12, "resources": [{"x": 2, "y": 2, "amount": 5, "type": "food"}]},
         "simulation": {"max_turns": 10},
     }
     record = {"id": record_id, "project_id": body.project_id, "name": body.name,
